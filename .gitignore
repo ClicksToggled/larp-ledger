@@ -1,0 +1,10 @@
+﻿# Dependencies
+node_modules/
+
+# Build outputs (APKs are published on the Releases page instead)
+*.apk
+*.aab
+
+# OS clutter
+.DS_Store
+Thumbs.db
