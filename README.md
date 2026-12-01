@@ -1,7 +1,7 @@
 <div align="center">
   <img src="assets/icon.png" alt="Larp Ledger Logo" width="110" />
   <h1>Larp Ledger</h1>
-  <p><strong>A tactile, offline-first personal finance & card wallet app crafted in Sand & Antique Gold.</strong></p>
+  <p><strong>A tactile, offline-first personal finance & card wallet app.</strong></p>
 
   <p>
     <img src="https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white" alt="HTML5" />
