@@ -2,14 +2,14 @@
   "appId": "com.senuka.finance",
   "appName": "Larp Ledger",
   "webDir": "www",
-  "backgroundColor": "#E6CB80",
+  "backgroundColor": "#0E0B08",
   "android": {
     "allowMixedContent": false
   },
   "plugins": {
     "SystemBars": {
       "insetsHandling": "css",
-      "style": "LIGHT"
+      "style": "DARK"
     }
   },
   "server": {

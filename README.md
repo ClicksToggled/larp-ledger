@@ -1,109 +1,226 @@
 <div align="center">
-  <img src="assets/icon.png" alt="Larp Ledger Logo" width="110" />
-  <h1>Larp Ledger</h1>
-  <p><strong>A tactile, offline-first personal finance & card wallet app.</strong></p>
 
-  <p>
-    <img src="https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white" alt="HTML5" />
-    <img src="https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white" alt="CSS3" />
-    <img src="https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black" alt="JavaScript" />
-    <img src="https://img.shields.io/badge/Capacitor-119EFF?style=for-the-badge&logo=capacitor&logoColor=white" alt="Capacitor Ready" />
-  </p>
+<img src="docs/assets/icon.png" alt="Larp Ledger icon" width="84" />
+
+# Larp Ledger
+
+**A tactile, offline-only savings ledger and card wallet for Android, built as one HTML file.**
+
+<sub>A personal build: made for my own phone, my own money in LKR, and nobody else's servers.</sub>
+
+<br />
+
+[![Platform](https://img.shields.io/badge/platform-Android%207.0%2B%20(API%2024)-3DDC84?style=flat-square&logo=android&logoColor=white)](#-local-setup--build)
+[![Capacitor](https://img.shields.io/badge/Capacitor-8-119EFF?style=flat-square&logo=capacitor&logoColor=white)](https://capacitorjs.com)
+[![Stack](https://img.shields.io/badge/stack-vanilla%20HTML%20·%20CSS%20·%20JS-F7DF1E?style=flat-square&logo=javascript&logoColor=black)](www/index.html)
+[![Storage](https://img.shields.io/badge/storage-localStorage%20%2B%20SharedPreferences-A88B4E?style=flat-square)](#-architecture--tech-stack)
+[![Network](https://img.shields.io/badge/network%20calls-none-4A3F33?style=flat-square)](#-overview--motivation)
+[![Build](https://img.shields.io/badge/build-personal-8A6F3A?style=flat-square)](BUILD-APK.md)
+[![CI](https://img.shields.io/github/actions/workflow/status/ClicksToggled/larp-ledger/android.yml?style=flat-square&label=apk%20build)](https://github.com/ClicksToggled/larp-ledger/actions/workflows/android.yml)
+
+[Overview](#-overview--motivation) · [Showcase](#-interactive-ui-showcase) · [Architecture](#-architecture--tech-stack) · [Features](#-features) · [Setup](#-local-setup--build)
+
+<br />
+
+<img src="docs/assets/hero-showcase.webp" alt="Three phones running Larp Ledger: Forest Glow home screen with a tilting savings card, the Original theme logging and then deleting an expense, and the Aurora Blend wallet stack spreading as it scrolls" width="880" />
+
 </div>
 
 ---
 
-## ✨ Overview
+## ✦ Overview & Motivation
 
-**Larp Ledger** is a lightweight personal finance tracker and digital card wallet built with vanilla HTML, CSS, and JavaScript, and packaged as a native Android app with Capacitor. It ships with seven hand-tuned color palettes, spring-physics gesture navigation, and local-first storage, so it runs smoothly both in mobile browsers and as an installable APK.
+Most finance apps want an account, a bank connection and a subscription before they'll show you a number. I wanted the opposite: open the app, see **one savings balance in LKR**, log an expense in two taps, and keep my cards' **lost-or-stolen hotlines** behind a PIN so they're there when a card goes missing.
+
+Larp Ledger does just that:
+
+- **Savings balance**, plus a bar for how much of it went out **this calendar month**.
+- **Income and expenses**, each expense optionally tagged to one of my cards (by last four digits).
+- **A card wallet** that holds only network, bank, last four digits and the bank's hotline. No full numbers, no CVV.
+- **Everything stays on the phone.** The app makes no network requests, and the data is written to two separate stores so a WebView wipe doesn't take it with it.
+
+The whole UI is the single file [`www/index.html`](www/index.html) (~1.4k lines: markup, styles, seven themes and logic), with no framework and no bundler. [Capacitor 8](https://capacitorjs.com) wraps it as a native Android app.
 
 ---
 
-## 📥 Download
-
-Grab the latest **`app-debug.apk`** from the [**Releases**](https://github.com/ClicksToggled/larp-ledger/releases/latest) page, copy it to your phone, allow *Install unknown apps* for the app you open it from, and install.
-
-> **Updating?** Install the new APK over the old one. **Don't uninstall first** — uninstalling wipes your data.
-
----
-
-## 📱 Screenshots
+## ✦ Interactive UI Showcase
 
 <div align="center">
-  <table>
-    <tr>
-      <td align="center"><strong>Home Dashboard</strong></td>
-      <td align="center"><strong>Card Wallet Stack</strong></td>
-      <td align="center"><strong>PIN-Protected Details</strong></td>
-      <td align="center"><strong>Expense Entry Sheet</strong></td>
-    </tr>
-    <tr>
-      <td><img src="assets/home.png" alt="Home Dashboard" width="210" /></td>
-      <td><img src="assets/wallet.png" alt="Card Wallet Stack" width="210" /></td>
-      <td><img src="assets/security.png" alt="PIN-Protected Details" width="210" /></td>
-      <td><img src="assets/expense.png" alt="Expense Entry Sheet" width="210" /></td>
-    </tr>
-  </table>
+  <img src="docs/assets/feature-flow.webp" alt="Card detail screen: tapping Flip card opens a PIN pad, entering four digits flips the card in 3D to reveal the emergency hotline, then Show front flips it back" width="720" />
 </div>
 
----
+<br />
 
-## 🚀 Key Features
+**Card detail: the PIN-gated flip** (above)
 
-- **Metallic Savings Card & Monthly Budget Bar:** Interactive 3D tilt-reactive balance card displaying real-time `LKR` savings, monthly spending progress, and quick income/expense actions.
-- **Activity Ledger with Gesture Editing:** Unified chronological feed of incomes and expenses linked to specific cards, supporting **long-press to edit or delete** entries with automatic balance recalculation.
-- **Interactive Stacked Card Wallet:** Scroll-expanding and drag-to-reorder card stack supporting Visa and Mastercard networks across custom metallic finishes.
-- **SHA-256 PIN-Protected Card Flip:** 3D card-flip animation gated by a salted **Web Crypto SHA-256** 4-digit PIN pad to reveal emergency lost/stolen bank hotlines while never storing sensitive CVV numbers.
-- **Seven Color Palettes:** Switch the whole app (hero card, wallet cards, splash screen, navigation) from **Options → Color palette**. Your choice is remembered and applied before the first paint, so there's no flash of the wrong theme.
-- **Fluid Gesture Navigation:** Custom touch/pointer swipe navigation between tabs, draggable bottom sheets, and an animated SVG intro splash screen.
-- **100% Local & Private:** All financial records, card metadata, theme choice and salted PIN hashes stay strictly on-device — no external servers, trackers, or API calls.
-- **Double-Saved Data:** On Android, data is written both to web storage and to native app storage (Capacitor Preferences), with a backup of the previous save. If one copy is lost or damaged, the app restores from the other. Android Auto Backup is enabled for the native copy.
+- **Flip card** opens a 4-digit pad. The first time, you set a PIN and confirm it. If the two entries don't match, you get the toast *"PINs didn't match. Try again"*.
+- The PIN is salted (16 random bytes), hashed with **SHA-256 via Web Crypto** and compared to the stored hash. The plain PIN is never saved.
+- On a match, the card turns over with a `rotateY(180deg)` flip (0.7 s, `backface-visibility: hidden`). The back shows a magnetic stripe, the **Emergency** hotline and a note that the CVV is never stored.
+- **Show front** turns it back. **Remove card** asks for a second tap within 3 s.
 
----
+**Every screen and state**
 
-## 🎨 Palettes
-
-| Palette | Swatches |
-| --- | --- |
-| **Original** (Sand & Antique Gold) | `#EFE8DC` `#E6CB80` `#A88B4E` `#4A3F33` |
-| **Coral Velvet** | `#FFF3E6` `#FFC6A8` `#FF7B6B` `#B14E3C` |
-| **Mint Breeze** | `#E8FFF1` `#B8F2D6` `#3ED3A4` `#0E8F6E` |
-| **Forest Glow** (dark) | `#0B2D1B` `#4E7A4A` `#D9A652` `#EEF1D6` |
-| **Aurora Blend** | `#FFE3E8` `#E7D6FF` `#C6CFFF` `#8EB7FF` |
-| **Ivory Taupe** | `#FAF6EC` `#E6D8C8` `#A89A8C` `#3A3732` |
-| **Sunset Drift** | `#FFD8B4` `#E76A3C` `#C0809B` `#4B2145` |
+| Screen / surface | What you see and do |
+|---|---|
+| **Intro splash** | Dashed construction guides fade in on a dark field, a warm bloom swells and settles to gold, and the splash wipes away (≈2.7 s hold + 1.3 s mask wipe). It follows the active theme. |
+| **Welcome** (first launch) | *"What should I call you?"* with a name field. **Continue** appears once you type. On submit, the name flies from the field into the Home header. |
+| **Home** | Time-of-day greeting, your name, and an initials avatar (tap it to rename). The **savings card** is a metallic gradient with a slow light sweep. Press and drag on it to tilt it in 3D (`rotateX/rotateY` that follows your finger, plus a highlight under it). **Income** / **Expense** buttons and the **Recent activity** feed sit below. |
+| **Recent activity** | Incomes (`↑`, `+LKR`) and expenses (receipt icon, `−LKR`) newest first, with the date and `•••• 1234` or *No card*. **Long-press a row for 480 ms** to open its edit sheet (with a short vibration where supported). |
+| **Bottom sheets** | Expenses (list + add form with a card picker), Add income, Edit activity, Your name, Options, Color palette, Update balance, Add card. Drag a sheet's grab bar or title **down more than 120 px** to dismiss it, or tap the dimmed backdrop. |
+| **Edit activity** | Change the amount, note/source and card. Saving or deleting recalculates the savings balance. **Delete** turns red with *"Tap again to delete"* and disarms after 3 s. |
+| **Options → Color palette** | A 2-column grid of the 7 themes with previews and swatches. The switch uses the View Transitions API when available, and the system-bar style follows (dark bars for *Forest Glow*). |
+| **Cards wallet** | Cards stack 40 px apart and **spread to 110 px as you scroll**. Drag the front card **down** to send it to the back, or drag a back card **up** to bring it forward. Tap a card to open its detail screen. |
+| **Navigation** | Floating pill nav (Home / Cards) with a sliding indicator on a springy `cubic-bezier(.34,1.4,.64,1)` curve. **Swipe horizontally** to switch tabs (commits past 60 px). The Android **back button** closes a sheet, then goes Detail → Cards → Home, then exits. |
 
 ---
 
-## 🗂️ Project Structure
+## ✦ Features
+
+- **One balance, real arithmetic.** Amounts are rounded to 2 decimals and capped at 1 trillion. Expenses subtract and incomes add. Editing or deleting an entry reverses its effect exactly.
+- **Monthly spend bar.** *Spent this month* sums the current month's expenses. The bar fills to `spent / (savings + spent)`.
+- **Card-linked expenses.** Expenses can reference a card by its last four digits. The wallet supports **Visa** and **Mastercard**, in three rotating card finishes.
+- **Seven themes**, each a full set of CSS custom properties plus per-component overrides:
+
+  | Theme | `--bg` | `--gold` | `--ink` |
+  |---|---|---|---|
+  | Original (Sand & Antique Gold) | ![](https://img.shields.io/badge/-%23EFE8DC-EFE8DC?style=flat-square) | ![](https://img.shields.io/badge/-%23A88B4E-A88B4E?style=flat-square) | ![](https://img.shields.io/badge/-%234A3F33-4A3F33?style=flat-square) |
+  | Coral Velvet | ![](https://img.shields.io/badge/-%23FFF1E8-FFF1E8?style=flat-square) | ![](https://img.shields.io/badge/-%23E0675A-E0675A?style=flat-square) | ![](https://img.shields.io/badge/-%234E211B-4E211B?style=flat-square) |
+  | Mint Breeze | ![](https://img.shields.io/badge/-%23EEFBF4-EEFBF4?style=flat-square) | ![](https://img.shields.io/badge/-%232FB58C-2FB58C?style=flat-square) | ![](https://img.shields.io/badge/-%230F3B30-0F3B30?style=flat-square) |
+  | Forest Glow (dark) | ![](https://img.shields.io/badge/-%230F2A1C-0F2A1C?style=flat-square) | ![](https://img.shields.io/badge/-%23D9A652-D9A652?style=flat-square) | ![](https://img.shields.io/badge/-%23EEF1D6-EEF1D6?style=flat-square) |
+  | Aurora Blend | ![](https://img.shields.io/badge/-%23F8F3FF-F8F3FF?style=flat-square) | ![](https://img.shields.io/badge/-%238EB7FF-8EB7FF?style=flat-square) | ![](https://img.shields.io/badge/-%233B2D5C-3B2D5C?style=flat-square) |
+  | Ivory Taupe | ![](https://img.shields.io/badge/-%23F6F1E8-F6F1E8?style=flat-square) | ![](https://img.shields.io/badge/-%23A89A8C-A89A8C?style=flat-square) | ![](https://img.shields.io/badge/-%233A3732-3A3732?style=flat-square) |
+  | Sunset Drift | ![](https://img.shields.io/badge/-%23FFF2E8-FFF2E8?style=flat-square) | ![](https://img.shields.io/badge/-%23E76A3C-E76A3C?style=flat-square) | ![](https://img.shields.io/badge/-%234B2145-4B2145?style=flat-square) |
+
+  An inline script in `<head>` applies the saved theme **before first paint**, so the screen never flashes the default palette.
+- **Data that doesn't disappear** (details under [Architecture](#-architecture--tech-stack)):
+  - Every save is validated.
+  - The previous save is kept as a backup.
+  - Every save is mirrored to Android native storage, which Android Auto Backup covers.
+- **Smooth on Android WebView.** Off-screen tabs get `visibility:hidden`, ambient animations pause while a sheet is open or Home is hidden, and `prefers-reduced-motion` turns the loops off.
+
+---
+
+## ✦ Architecture & Tech Stack
+
+| Layer | What's used | Where |
+|---|---|---|
+| **UI** | Semantic HTML + hand-written CSS (custom properties, layered-gradient "glass" surfaces, 3D transforms, CSS transitions) and the Web Animations API for the intro splash. No framework, no build step. | [`www/index.html`](www/index.html) |
+| **State management** | One in-memory `state` object (`name`, `savings`, `expenses[]`, `incomes[]`, `cards[]`, `salt`, `pinHash`, `theme`, `savedAt`). Every action mutates it, calls `save()`, then re-renders with `refreshAll()` / `renderStack()`. | `www/index.html` `<script>` |
+| **Local storage (primary)** | `localStorage` key `finance-tracker-v1`, the previous save in `finance-tracker-v1-backup`, and unreadable data quarantined in `finance-tracker-v1-corrupt`. Every read goes through a `clean()` sanitizer. Calls `navigator.storage.persist()`. | `load()`, `save()`, `clean()` |
+| **Local storage (mirror)** | [`@capacitor/preferences`](https://capacitorjs.com/docs/apis/preferences) `^8.0.1` → Android SharedPreferences (`CapacitorStorage.xml`). On launch, a newer native copy (by `savedAt`) wins and the page reloads with it. | `mirror()`, `nativeRestore()` |
+| **Backup** | Android Auto Backup + device transfer, scoped to `CapacitorStorage.xml` only. | [`backup_rules.xml`](android/app/src/main/res/xml/backup_rules.xml), [`data_extraction_rules.xml`](android/app/src/main/res/xml/data_extraction_rules.xml) |
+| **Security** | Web Crypto `crypto.subtle.digest('SHA-256')` over `salt:pin`, with a 16-byte salt from `crypto.getRandomValues`. It's a screen lock, not encryption. | `hashPin()`, `newSalt()` |
+| **Native shell** | Capacitor 8: `@capacitor/core` + `@capacitor/android` (locked at 8.6.3). `MainActivity extends BridgeActivity`. App ID `com.senuka.finance`, served over `https://localhost`. | [`capacitor.config.json`](capacitor.config.json), [`android/`](android) |
+| **Key plugins** | [`@capacitor/app`](https://capacitorjs.com/docs/apis/app) `^8.0.0` (hardware back button, `pause` → save, `resume` → refresh greeting). The built-in **SystemBars** plugin handles CSS inset handling and light/dark bar style per theme. | `capacitor.config.json` → `plugins.SystemBars` |
+| **Android toolchain** | `compileSdk`/`targetSdk` 36, `minSdk` 24, AGP 8.13.0, Gradle 8.14.3, AndroidX SplashScreen 1.2.0 (launch color `#0E0B08`). | [`variables.gradle`](android/variables.gradle), [`build.gradle`](android/build.gradle) |
+| **CI / releases** | GitHub Actions: Node 22 + Temurin JDK 21. Builds a signed release APK when keystore secrets exist (debug APK otherwise), uploads it as an artifact, and publishes a GitHub Release on `v*` tags. | [`.github/workflows/android.yml`](.github/workflows/android.yml) |
+
+### Data flow
+
+```mermaid
+flowchart LR
+  subgraph UI["www/index.html"]
+    A["Gestures & taps<br/>sheets · long-press · swipe · drag"] --> B["state mutation<br/>addExpense · saveEdit · addCard · setTheme …"]
+    B --> R["refreshAll() / renderStack()"]
+  end
+  B --> S["save()"]
+  S -->|"validate via clean()<br/>skip if unchanged"| LS[("localStorage<br/>finance-tracker-v1")]
+  S -->|"previous copy"| BK[("finance-tracker-v1-backup")]
+  S --> M["mirror()"]
+  M -->|"@capacitor/preferences"| SP[("SharedPreferences<br/>CapacitorStorage.xml")]
+  SP -.->|"Android Auto Backup"| G[("Google backup")]
+  L["App launch: load()"] -->|"main, else backup"| LS
+  L --> N["nativeRestore()"]
+  N -->|"newer savedAt → restore + reload"| SP
+```
+
+Saves also fire on `visibilitychange`, `pagehide` and Capacitor's `pause` event. `save()` refuses to overwrite a non-empty store with an empty state.
+
+### Repository layout
 
 ```text
-larp-ledger/
+finance-app/
 ├── www/
-│   └── index.html          # Complete single-file application (UI, styles, state engine)
-├── android/                # Capacitor Android project (open this folder in Android Studio)
-├── capacitor.config.json   # App id (com.senuka.finance), name, splash color
-├── package.json            # Capacitor dependencies
-├── BUILD-APK.md            # Step-by-step APK build guide for Windows
-├── assets/                 # README images (icon + screenshots)
+│   └── index.html                 # The entire app: UI, 7 themes, state, storage, gestures
+├── android/                       # Capacitor Android project
+│   ├── app/build.gradle           # versionCode/Name from env, optional release signing
+│   ├── app/src/main/
+│   │   ├── AndroidManifest.xml    # allowBackup + backup/data-extraction rules
+│   │   ├── java/com/senuka/finance/MainActivity.java
+│   │   └── res/                   # launcher icon, splash, xml/backup_rules.xml …
+│   └── variables.gradle           # SDK levels & AndroidX versions
+├── docs/assets/                   # README icon + animated showcases
+├── .github/workflows/android.yml  # CI: build APK, release on v* tags
+├── capacitor.config.json          # appId, appName, webDir, SystemBars, androidScheme
+├── package.json                   # Capacitor 8 dependencies (Node ≥ 22)
+├── BUILD-APK.md                   # Step-by-step Android Studio guide (Windows)
 └── README.md
 ```
 
 ---
 
-## 🛠️ Build It Yourself
+## ✦ Local Setup & Build
 
-Requires **Node.js 22+** and **Android Studio** (which bundles Java 21 and the Android SDK).
+**Prerequisites:** Node.js **22+** (`engines` in `package.json`) and a recent **Android Studio**, which bundles the Android SDK and a JDK (CI builds with JDK 21).
+
+### 1. Install and sync
 
 ```bash
 npm install
 npx cap sync android
-cd android
-./gradlew assembleDebug        # Windows: gradlew.bat assembleDebug
 ```
 
-The APK lands in `android/app/build/outputs/apk/debug/app-debug.apk`. See [BUILD-APK.md](BUILD-APK.md) for the Android Studio route and install tips.
+`cap sync` copies `www/` into `android/app/src/main/assets/public` and registers the plugins. Re-run it after every change to `www/index.html`.
 
-**Changing the app:** edit `www/index.html`, run `npx cap sync android`, then build again.
+### 2. Run or build
 
-> The PIN is stored as a salted hash — it's a screen lock, not strong encryption. Builds are debug-signed for personal use; a Play Store release would need a signed release build.
+```bash
+# Open in Android Studio, then Build ▸ Generate App Bundles or APKs ▸ Generate APKs
+npx cap open android
+
+# …or run straight on a connected device / emulator
+npx cap run android
+```
+
+Command-line debug build and install:
+
+```bash
+cd android
+./gradlew assembleDebug          # Windows: .\gradlew.bat assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+> **Updating keeps your data.** Install the new APK over the old one. Uninstalling first wipes both copies; only the native copy can come back through Android Auto Backup (if Google backup is on).
+
+### 3. Quick UI iteration (no Android)
+
+`www/index.html` is self-contained. Open it in a desktop browser and it renders inside a 390 × 844 phone frame. Native-only pieces (the Preferences mirror, the back button, system bars) are feature-detected and skipped.
+
+### Environment variables (optional)
+
+The app itself needs **no** configuration. These are read only by the Android build:
+
+| Variable | Used by | Purpose |
+|---|---|---|
+| `VERSION_CODE`, `VERSION_NAME` | `android/app/build.gradle` | Version stamped into the APK (defaults `1` / `1.0`; CI sets them from the run number or tag) |
+| `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` | `android/app/build.gradle` | Release signing. Alternatively, put `storeFile`, `storePassword`, `keyAlias`, `keyPassword` in a git-ignored `android/keystore.properties`. |
+
+```bash
+cd android
+./gradlew assembleRelease        # signed if a keystore is configured
+```
+
+### Releases via GitHub Actions
+
+Every push to `main` builds an APK (download it from the run's *Artifacts*). Pushing a `v*` tag also publishes a GitHub Release:
+
+```bash
+git tag v1.0.1 && git push origin v1.0.1
+```
+
+For signed builds, set the repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`. Keep the same key from release to release so each APK installs over the last one without losing data.
+
+<div align="center">
+<br />
+<sub>Larp Ledger · personal build · amounts in LKR · no accounts, no servers, no trackers</sub>
+</div>

@@ -3,16 +3,15 @@
 You need: Node.js 22 or newer, and the latest Android Studio (it bundles Java and the Android SDK).
 The app icon, app name and launch screen are already inside this project. You do not add anything.
 
-## 1. Get the code and sync
-Clone the repo (`git clone https://github.com/ClicksToggled/larp-ledger.git`) or download it as a ZIP
-from GitHub and unzip it. Open a terminal in the `larp-ledger` folder and run:
+## 1. Unzip and sync
+Unzip `finance-tracker-android.zip`. Open a terminal in the `finance-app` folder and run:
 
     npm install
     npx cap sync android
 
 ## 2. Open in Android Studio
 Either run `npx cap open android`, or open Android Studio, choose Open, and select the
-`android` folder inside `larp-ledger` (the one that contains build.gradle).
+`android` folder inside `finance-app` (the one that contains build.gradle).
 Wait for Gradle sync to finish (progress bar at the bottom disappears). First time takes several minutes.
 
 ## 3. Clean, then build
