@@ -634,6 +634,21 @@ html[data-theme=shades] .th-opt{background:rgba(255,255,255,.04)}
 button{transition:transform .2s cubic-bezier(.2,.8,.2,1),background-color .25s ease,opacity .25s ease}
 button:active,.dark:active,.submit:active,.w-continue:active{filter:none}
 .dark:active,.submit:active,.w-continue:active{opacity:.88}
+
+/* ---- app icon picker ---- */
+.ic-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:4px}
+.ic-opt{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 6px 10px;border:1.5px solid var(--line);border-radius:20px;background:var(--surface-2);color:var(--ink);font:inherit;font-size:12px;cursor:pointer;text-align:center}
+.ic-opt svg{display:block;width:58px;height:58px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.14))}
+.ic-opt.on{border-color:var(--gold-deep);box-shadow:0 0 0 3px rgba(0,0,0,.04)}
+.ic-opt .th-chk{top:8px;right:8px;width:22px;height:22px}
+.ic-opt.on .th-chk{display:flex}
+html[data-theme=forest] .ic-opt,html[data-theme=shades] .ic-opt{background:rgba(255,255,255,.04)}
+
+/* ---- gestures: fluid tab swipe + swipe-to-close ---- */
+.sheet{touch-action:pan-y}
+.screen.peek:not(.on){visibility:visible;opacity:1;pointer-events:none}
+.phone.swiping .hero-glow,.phone.swiping .hero::before{animation-play-state:paused}
+.phone.swiping .screen{will-change:transform}
 </style>
 </head>
 <body>
@@ -806,6 +821,14 @@ button:active,.dark:active,.submit:active,.w-continue:active{filter:none}
     <h2>Options</h2>
     <button class="menu-item" onclick="openSheet('bal')"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v12H4z"/><path d="M4 7l3-3h10l3 3M16 13h2"/></svg></span><span>Update balance<small>Set your savings balance</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     <button class="menu-item" onclick="openSheet('theme')"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.7-.8 1.7-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="14.5" cy="7" r="1"/></svg></span><span>Color palette<small id="th-cur">Original</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button class="menu-item" onclick="openSheet('icon')"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M7.5 10.5h9v6h-9z"/><path d="M14 13.5h3"/></svg></span><span>App icon<small id="ic-cur">Ivory Taupe</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
+
+  <div class="sheet auto" id="sh-icon">
+    <div class="grab"></div>
+    <h2>App icon</h2>
+    <div class="ic-grid" id="ic-grid"></div>
+    <div class="note">The new icon shows on your home screen after you leave the app. Some launchers remove the old home-screen shortcut when the icon changes; add it again from the app drawer.</div>
   </div>
 
   <div class="sheet auto" id="sh-theme">
@@ -1078,7 +1101,8 @@ function updateDots(){ document.querySelectorAll('#dots i').forEach((d, i) => d.
 
 function openSheet(w){
   closeSheet();
-  $({exp:'sh-exp', inc:'sh-inc', bal:'sh-bal', addcard:'sh-addcard', name:'sh-name', edit:'sh-edit', menu:'sh-menu', theme:'sh-theme'}[w]).classList.add('on');
+  $({exp:'sh-exp', inc:'sh-inc', bal:'sh-bal', addcard:'sh-addcard', name:'sh-name', edit:'sh-edit', menu:'sh-menu', theme:'sh-theme', icon:'sh-icon'}[w]).classList.add('on');
+  if (w === 'icon' || w === 'menu') refreshIcon();
   $('sbg').classList.add('on');
   $('phone').classList.add('sheeted');
   if (w === 'exp') renderExp();
@@ -1104,6 +1128,61 @@ function setTheme(t){
   try { sysBars(barStyle()); } catch(e){}
   toast(THEMES[t] + ' applied');
 }
+/* ---- app icon: one launcher icon per theme, switched natively by the AppIcon plugin ---- */
+// gradient light -> accent -> deep, wallet colour, clasp colour (same values as the Android icons)
+const ICONS = {
+  ivory:   ['#E6D8C8','#A89A8C','#3A3732','#FAF6EC','#3A3732'],
+  original:['#F2E2AE','#C9A45A','#4A3F33','#F6F1E7','#4A3F33'],
+  coral:   ['#FFD8C4','#E0675A','#4E211B','#FFF8F2','#4E211B'],
+  mint:    ['#CDEFE0','#2FB58C','#0F3B30','#F7FFFA','#0F3B30'],
+  forest:  ['#D9A652','#2E5A3A','#0B2015','#EEF1D6','#0F2A1C'],
+  aurora:  ['#FFE3E8','#B9B5F5','#3B2D5C','#FDFAFF','#3B2D5C'],
+  sunset:  ['#FFD8B4','#E76A3C','#4B2145','#FFF9F4','#4B2145'],
+  velvet:  ['#F3D3DC','#D88A9E','#660033','#FBF0F3','#42001F'],
+  shades:  ['#D98AA0','#9E2A4B','#2B0014','#F2D5DE','#2B0014']
+};
+function iconSvg(k){
+  const [a, b, c, w, s] = ICONS[k], id = 'ai-' + k;
+  return `<svg viewBox="0 0 1024 1024" aria-hidden="true"><defs>
+<linearGradient id="${id}-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".45" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient>
+<radialGradient id="${id}-h" cx=".22" cy=".18" r=".75"><stop offset="0" stop-color="${w}" stop-opacity=".55"/><stop offset="1" stop-color="${w}" stop-opacity="0"/></radialGradient>
+<clipPath id="${id}-c"><rect width="1024" height="1024" rx="228"/></clipPath></defs>
+<g clip-path="url(#${id}-c)"><rect width="1024" height="1024" fill="url(#${id}-g)"/><rect width="1024" height="1024" fill="url(#${id}-h)"/>
+<g transform="translate(-28 0)"><rect x="286" y="232" width="420" height="220" rx="56" fill="${w}" fill-opacity=".45" transform="rotate(-9 496 342)"/>
+<rect x="212" y="330" width="600" height="452" rx="110" fill="${w}"/><rect x="600" y="492" width="268" height="148" rx="74" fill="${s}"/><circle cx="674" cy="566" r="28" fill="${w}"/></g></g></svg>`;
+}
+const CHECK = '<span class="th-chk"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>';
+$('ic-grid').innerHTML = Object.keys(ICONS).map(k => `<button class="ic-opt" data-i="${k}" onclick="pickIcon('${k}')">${iconSvg(k)}${CHECK}<span>${THEMES[k]}</span></button>`).join('');
+const iconPlugin = () => {
+  try {
+    const C = window.Capacitor;
+    if (!C || !C.isNativePlatform || !C.isNativePlatform()) return null;
+    return (C.Plugins && C.Plugins.AppIcon) || (C.registerPlugin ? C.registerPlugin('AppIcon') : null);
+  } catch(e){ return null; }
+};
+let iconCur = 'ivory', iconPending = null;
+function markIcon(){
+  const sel = iconPending || iconCur;
+  document.querySelectorAll('.ic-opt').forEach(b => b.classList.toggle('on', b.dataset.i === sel));
+  $('ic-cur').textContent = THEMES[sel] + (iconPending ? ' · after you leave the app' : '');
+}
+async function refreshIcon(){
+  const P = iconPlugin();
+  if (P) { try { const r = await P.getIcon(); iconCur = ICONS[r.icon] ? r.icon : 'ivory'; iconPending = ICONS[r.pending] && r.pending !== iconCur ? r.pending : null; } catch(e){} }
+  markIcon();
+}
+async function pickIcon(k){
+  if (!ICONS[k]) return;
+  const P = iconPlugin();
+  if (!P) { toast('App icons can be changed in the Android app'); return; }
+  try {
+    await P.setIcon({icon: k});
+    iconPending = k === iconCur ? null : k;
+    markIcon();
+    toast(iconPending ? 'Icon changes when you leave the app' : 'Keeping this icon');
+  } catch(e){ toast('Could not change the icon'); }
+}
+
 function closeSheet(){
   document.querySelectorAll('.sheet').forEach(s => s.classList.remove('on'));
   $('sbg').classList.remove('on');
@@ -1349,23 +1428,71 @@ hero.addEventListener('pointermove', e => { if (swipeLock) { heroRelease(); retu
 hero.addEventListener('pointerup', heroRelease);
 hero.addEventListener('pointercancel', heroRelease);
 
-document.querySelectorAll('.sheet').forEach(sh => {
-  let y0 = null, dy = 0;
-  [sh.querySelector('.grab'), sh.querySelector('h2')].forEach(h => {
-    h.style.touchAction = 'none';
-    h.addEventListener('pointerdown', e => { y0 = e.clientY; dy = 0; h.setPointerCapture(e.pointerId); sh.style.transition = 'none'; });
-    h.addEventListener('pointermove', e => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); sh.style.transform = `translateY(${dy}px)`; });
-    const end = () => {
-      if (y0 === null) return;
-      y0 = null;
-      sh.style.transition = 'transform .3s cubic-bezier(.2,.8,.2,1)';
-      sh.style.transform = '';
-      if (dy > 120) closeSheet();
-    };
-    h.addEventListener('pointerup', end);
-    h.addEventListener('pointercancel', end);
+/* ---- sheets: drag down by the handle/title, or swipe sideways anywhere to close ---- */
+(function sheetGestures(){
+  const sbg = $('sbg'), W = () => $('phone').clientWidth, EASE = 'cubic-bezier(.22,1,.36,1)';
+  let sh = null, axis = null, x0 = 0, y0 = 0, dx = 0, dy = 0, handle = false, samples = [], eat = false, raf = 0;
+  document.addEventListener('click', e => { if (eat) { e.stopPropagation(); e.preventDefault(); } }, true);
+  function start(el, x, y, target){
+    if (sh || !el.classList.contains('on') || target.closest('input,select,textarea')) return;
+    sh = el; x0 = x; y0 = y; dx = dy = 0; axis = null; handle = !!target.closest('.grab, h2');
+    samples = [{x, t: performance.now()}];
+  }
+  function paint(){
+    raf = 0; if (!sh) return;
+    if (axis === 'x') {
+      const f = Math.min(1, Math.abs(dx) / W());
+      sh.style.transform = `translate3d(${dx}px,0,0)`;
+      sh.style.opacity = String(1 - f * .45);
+      sbg.style.opacity = String(1 - f);
+    } else sh.style.transform = `translate3d(0,${Math.max(0, dy)}px,0)`;
+  }
+  function move(x, y){
+    if (!sh) return;
+    dx = x - x0; dy = y - y0;
+    samples.push({x, t: performance.now()}); if (samples.length > 5) samples.shift();
+    if (!axis) {
+      if (Math.hypot(dx, dy) < 8) return;
+      if (Math.abs(dx) > Math.abs(dy) * 1.1) axis = 'x';
+      else if (handle && dy > 0) axis = 'y';
+      else { sh = null; return; }               // vertical: let the sheet scroll
+      sh.style.transition = 'none'; sbg.style.transition = 'none';
+    }
+    if (!raf) raf = requestAnimationFrame(paint);
+  }
+  function end(){
+    if (!sh) return;
+    const el = sh; sh = null;
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    if (!axis) return;
+    eat = true; setTimeout(() => { eat = false; }, 120);
+    const s0 = samples[0], s1 = samples[samples.length - 1], v = (s1.x - s0.x) / Math.max(1, s1.t - s0.t);
+    if (axis === 'x' && (Math.abs(dx) > W() * .28 || (Math.abs(v) > .45 && Math.sign(v) === Math.sign(dx)))) {
+      el.style.transition = `transform .26s ${EASE}, opacity .26s ease`;
+      el.style.transform = `translate3d(${(dx < 0 ? -1 : 1) * W()}px,0,0)`; el.style.opacity = '0';
+      sbg.style.transition = 'opacity .26s ease'; sbg.style.opacity = '0';
+      setTimeout(() => {
+        el.style.transition = 'none'; closeSheet();
+        el.style.transform = ''; el.style.opacity = ''; sbg.style.opacity = ''; sbg.style.transition = '';
+        requestAnimationFrame(() => { el.style.transition = ''; });
+      }, 270);
+      return;
+    }
+    sbg.style.transition = ''; sbg.style.opacity = '';
+    if (axis === 'y' && dy > 120) { el.style.transition = ''; el.style.transform = ''; closeSheet(); return; }
+    el.style.transition = `transform .32s ${EASE}, opacity .3s ease`; el.style.transform = ''; el.style.opacity = '';
+  }
+  document.querySelectorAll('.sheet').forEach(el => {
+    [el.querySelector('.grab'), el.querySelector('h2')].forEach(h => { h.style.touchAction = 'none'; });
+    el.addEventListener('touchstart', e => { const t = e.touches[0]; start(el, t.clientX, t.clientY, e.target); }, {passive: true});
+    el.addEventListener('touchmove', e => { const t = e.touches[0]; move(t.clientX, t.clientY); }, {passive: true});
+    el.addEventListener('touchend', end);
+    el.addEventListener('touchcancel', end);
+    el.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') start(el, e.clientX, e.clientY, e.target); });
   });
-});
+  document.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') move(e.clientX, e.clientY); });
+  document.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') end(); });
+})();
 
 function goBack(){
   if (sheetOpen()) { closeSheet(); return true; }
@@ -1437,51 +1564,83 @@ function finishWelcome(){
 }
 
 (function swipeNav(){
-  const phone = $('phone'), ind = $('ind');
-  let phase = 'idle', sx = 0, sy = 0, dx = 0, name = null, el = null, suppress = false;
-  const clean = e => { e.style.transition = ''; e.style.transform = ''; e.style.opacity = ''; };
+  /* Two-pane swipe: the current screen and its neighbour both track the finger 1:1,
+     painted once per frame, then settle with a spring-like ease. Home <-> Cards, and
+     Card detail -> Cards (either direction). */
+  const phone = $('phone'), ind = $('ind'), EASE = 'cubic-bezier(.22,1,.36,1)', DUR = 340;
+  let phase = 'idle', sx = 0, sy = 0, dx = 0, from = null, cur = null, nbName = null, nb = null, W = 0, raf = 0, samples = [], suppress = false;
   const welcomeOpen = () => { const w = $('welcome'); return !!w && w.style.display === 'block'; };
   document.addEventListener('click', e => { if (suppress) { e.stopPropagation(); e.preventDefault(); } }, true);
+  const POS = {home: 0, cards: 1};
+  const neighbour = d => from === 'home' ? (d < 0 ? 'cards' : null) : from === 'cards' ? (d > 0 ? 'home' : null) : (d ? 'cards' : null);
+  const setX = (el, x) => { el.style.transform = `translate3d(${x}px,0,0)`; };
 
   function gStart(x, y, target){
-    if (phase !== 'idle') return;
-    if (tab !== 'home' && tab !== 'cards') return;
+    if (phase !== 'idle' || !(tab in POS || tab === 'detail')) return;
     if (busy || sheetOpen() || $('splash') || welcomeOpen()) return;
     if (target && target.closest && target.closest('input,select,textarea,.nav')) return;
-    sx = x; sy = y; dx = 0; name = tab; el = $(tab); phase = 'wait';
+    sx = x; sy = y; dx = 0; from = tab; cur = $(tab); nbName = null; nb = null; phase = 'wait';
+    samples = [{x, t: performance.now()}];
+  }
+  function swapNeighbour(n){
+    if (nb) { nb.classList.remove('peek'); nb.style.transform = ''; nb.style.transition = ''; }
+    nbName = n; nb = n ? $(n) : null;
+    if (nb) { nb.style.transition = 'none'; nb.classList.add('peek'); }
+  }
+  function paint(){
+    raf = 0;
+    const d = Math.sign(dx), n = neighbour(d);
+    if (n !== nbName) swapNeighbour(n);
+    if (nb) { setX(cur, dx); setX(nb, dx - d * W); }
+    else setX(cur, dx * .18);                                   // nothing that way: gentle rubber band
+    if (from in POS) {
+      const p = nb ? Math.min(1, Math.abs(dx) / W) : 0, to = 1 - POS[from];
+      ind.style.transform = 'translate3d(' + ((POS[from] + (to - POS[from]) * p) * 140) + 'px,0,0)';
+    }
   }
   function gMove(x, y){
     if (phase !== 'wait' && phase !== 'swipe') return;
     dx = x - sx;
-    const dy = y - sy;
+    samples.push({x, t: performance.now()}); if (samples.length > 5) samples.shift();
     if (phase === 'wait') {
+      const dy = y - sy;
       if (Math.hypot(dx, dy) < 8) return;
-      if (Math.abs(dx) >= Math.abs(dy) * 0.9) {
-        phase = 'swipe'; swipeLock = true;
-        el.style.transition = 'none'; ind.style.transition = 'none';
-        heroRelease();
-      } else { phase = 'skip'; return; }
+      if (Math.abs(dx) < Math.abs(dy) * 0.9) { phase = 'skip'; return; }
+      phase = 'swipe'; swipeLock = true; W = phone.clientWidth;
+      phone.classList.add('swiping');
+      cur.style.transition = 'none'; ind.style.transition = 'none';
+      heroRelease();
     }
-    const dir = name === 'home' ? -1 : 1;
-    const allowed = Math.sign(dx) === dir;
-    const eff = allowed ? dx : dx * 0.15;
-    el.style.transform = `translateX(${eff * 0.55}px)`;
-    el.style.opacity = String(1 - Math.min(0.6, Math.abs(eff) / 330));
-    const prog = allowed ? Math.min(1, Math.abs(dx) / 200) : 0;
-    const from = name === 'home' ? 0 : 1, to = name === 'home' ? 1 : 0;
-    ind.style.transform = 'translate3d(' + ((from + (to - from) * prog) * 140) + 'px,0,0)';
+    if (!raf) raf = requestAnimationFrame(paint);
   }
   function gEnd(){
-    const swiped = phase === 'swipe';
-    const local = {name, el, dx};
-    phase = 'idle';
-    if (!swiped) { swipeLock = false; return; }
-    suppress = true;
-    setTimeout(() => { suppress = false; swipeLock = false; }, 160);
-    const dir = local.name === 'home' ? -1 : 1;
-    const commit = Math.sign(local.dx) === dir && Math.abs(local.dx) > 60;
-    clean(local.el); ind.style.transition = '';
-    showTab(commit ? (local.name === 'home' ? 'cards' : 'home') : local.name);
+    if (phase !== 'swipe') { phase = 'idle'; swipeLock = false; return; }
+    phase = 'settle';
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    paint();
+    suppress = true; setTimeout(() => { suppress = false; }, 160);
+    const s0 = samples[0], s1 = samples[samples.length - 1], v = (s1.x - s0.x) / Math.max(1, s1.t - s0.t);
+    const d = Math.sign(dx);
+    const commit = !!nb && (Math.abs(dx) > W * .3 || (Math.abs(v) > .4 && Math.sign(v) === d));
+    // finish faster when flung, so the motion keeps the finger's momentum
+    const rest = commit ? W - Math.abs(dx) : Math.abs(dx);
+    const dur = Math.round(Math.max(180, Math.min(DUR, Math.abs(v) > .4 ? rest / Math.abs(v) * 1.6 : DUR)));
+    const tr = `transform ${dur}ms ${EASE}`;
+    cur.style.transition = tr; ind.style.transition = tr;
+    if (nb) nb.style.transition = tr;
+    if (commit) { setX(cur, d * W); setX(nb, 0); }
+    else { setX(cur, 0); if (nb) setX(nb, -d * W); }
+    if (from in POS) ind.style.transform = 'translate3d(' + ((commit ? 1 - POS[from] : POS[from]) * 140) + 'px,0,0)';
+    const c = cur, n = nb, target = commit ? nbName : from;
+    setTimeout(() => {
+      [c, n].forEach(el => { if (el) { el.style.transition = 'none'; el.style.transform = ''; } });
+      ind.style.transition = 'none';
+      if (n) n.classList.remove('peek');
+      if (target !== tab) showTab(target);
+      phone.classList.remove('swiping');
+      requestAnimationFrame(() => { [c, n].forEach(el => { if (el) el.style.transition = ''; }); ind.style.transition = ''; });
+      phase = 'idle'; swipeLock = false; nb = null; nbName = null;
+    }, dur + 20);
   }
 
   phone.addEventListener('touchstart', e => { const t = e.touches[0]; gStart(t.clientX, t.clientY, e.target); }, {passive:true, capture:true});

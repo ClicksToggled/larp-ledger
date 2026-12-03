@@ -13,18 +13,152 @@
 
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
-            android:name=".MainActivity"
+            android:name=".LedgerActivity"
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
             android:exported="true">
+        </activity>
 
+        <!--
+            Launcher icons. Exactly one alias is enabled at a time; AppIconPlugin switches them.
+            ".MainActivity" keeps the original launcher component name, so home-screen
+            shortcuts from earlier versions survive the update. Never rename or remove an alias.
+        -->
+        <!-- Ivory Taupe (default) -->
+        <activity-alias
+            android:name=".MainActivity"
+            android:targetActivity=".LedgerActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:enabled="true"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+        </activity-alias>
 
-        </activity>
+        <!-- original -->
+        <activity-alias
+            android:name=".IconOriginal"
+            android:targetActivity=".LedgerActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher_original"
+            android:roundIcon="@mipmap/ic_launcher_original_round"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- coral -->
+        <activity-alias
+            android:name=".IconCoral"
+            android:targetActivity=".LedgerActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher_coral"
+            android:roundIcon="@mipmap/ic_launcher_coral_round"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- mint -->
+        <activity-alias
+            android:name=".IconMint"
+            android:targetActivity=".LedgerActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher_mint"
+            android:roundIcon="@mipmap/ic_launcher_mint_round"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- forest -->
+        <activity-alias
+            android:name=".IconForest"
+            android:targetActivity=".LedgerActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher_forest"
+            android:roundIcon="@mipmap/ic_launcher_forest_round"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- aurora -->
+        <activity-alias
+            android:name=".IconAurora"
+            android:targetActivity=".LedgerActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher_aurora"
+            android:roundIcon="@mipmap/ic_launcher_aurora_round"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- sunset -->
+        <activity-alias
+            android:name=".IconSunset"
+            android:targetActivity=".LedgerActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher_sunset"
+            android:roundIcon="@mipmap/ic_launcher_sunset_round"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- velvet -->
+        <activity-alias
+            android:name=".IconVelvet"
+            android:targetActivity=".LedgerActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher_velvet"
+            android:roundIcon="@mipmap/ic_launcher_velvet_round"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- shades -->
+        <activity-alias
+            android:name=".IconShades"
+            android:targetActivity=".LedgerActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher_shades"
+            android:roundIcon="@mipmap/ic_launcher_shades_round"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <provider
             android:name="androidx.core.content.FileProvider"
