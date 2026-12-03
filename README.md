@@ -39,7 +39,7 @@ Larp Ledger does just that:
 - **A card wallet** that holds only network, bank, last four digits and the bank's hotline. No full numbers, no CVV.
 - **Everything stays on the phone.** The app makes no network requests, and the data is written to two separate stores so a WebView wipe doesn't take it with it.
 
-The whole UI is the single file [`www/index.html`](www/index.html) (~1.4k lines: markup, styles, seven themes and logic), with no framework and no bundler. [Capacitor 8](https://capacitorjs.com) wraps it as a native Android app.
+The whole UI is the single file [`www/index.html`](www/index.html) (~1.5k lines: markup, styles, nine themes and logic), with no framework and no bundler. [Capacitor 8](https://capacitorjs.com) wraps it as a native Android app.
 
 ---
 
@@ -68,7 +68,7 @@ The whole UI is the single file [`www/index.html`](www/index.html) (~1.4k lines:
 | **Recent activity** | Incomes (`↑`, `+LKR`) and expenses (receipt icon, `−LKR`) newest first, with the date and `•••• 1234` or *No card*. **Long-press a row for 480 ms** to open its edit sheet (with a short vibration where supported). |
 | **Bottom sheets** | Expenses (list + add form with a card picker), Add income, Edit activity, Your name, Options, Color palette, Update balance, Add card. Drag a sheet's grab bar or title **down more than 120 px** to dismiss it, or tap the dimmed backdrop. |
 | **Edit activity** | Change the amount, note/source and card. Saving or deleting recalculates the savings balance. **Delete** turns red with *"Tap again to delete"* and disarms after 3 s. |
-| **Options → Color palette** | A 2-column grid of the 7 themes with previews and swatches. The switch uses the View Transitions API when available, and the system-bar style follows (dark bars for *Forest Glow*). |
+| **Options → Color palette** | A 2-column grid of the 9 themes with previews and swatches. The switch uses the View Transitions API when available, and the system-bar style follows (dark bars for *Forest Glow* and *Burgundy Shades*). |
 | **Cards wallet** | Cards stack 40 px apart and **spread to 110 px as you scroll**. Drag the front card **down** to send it to the back, or drag a back card **up** to bring it forward. Tap a card to open its detail screen. |
 | **Navigation** | Floating pill nav (Home / Cards) with a sliding indicator on a springy `cubic-bezier(.34,1.4,.64,1)` curve. **Swipe horizontally** to switch tabs (commits past 60 px). The Android **back button** closes a sheet, then goes Detail → Cards → Home, then exits. |
 
@@ -79,7 +79,7 @@ The whole UI is the single file [`www/index.html`](www/index.html) (~1.4k lines:
 - **One balance, real arithmetic.** Amounts are rounded to 2 decimals and capped at 1 trillion. Expenses subtract and incomes add. Editing or deleting an entry reverses its effect exactly.
 - **Monthly spend bar.** *Spent this month* sums the current month's expenses. The bar fills to `spent / (savings + spent)`.
 - **Card-linked expenses.** Expenses can reference a card by its last four digits. The wallet supports **Visa** and **Mastercard**, in three rotating card finishes.
-- **Seven themes**, each a full set of CSS custom properties plus per-component overrides:
+- **Nine themes**, each a full set of CSS custom properties plus per-component overrides:
 
   | Theme | `--bg` | `--gold` | `--ink` |
   |---|---|---|---|
@@ -90,6 +90,8 @@ The whole UI is the single file [`www/index.html`](www/index.html) (~1.4k lines:
   | Aurora Blend | ![](https://img.shields.io/badge/-%23F8F3FF-F8F3FF?style=flat-square) | ![](https://img.shields.io/badge/-%238EB7FF-8EB7FF?style=flat-square) | ![](https://img.shields.io/badge/-%233B2D5C-3B2D5C?style=flat-square) |
   | Ivory Taupe | ![](https://img.shields.io/badge/-%23F6F1E8-F6F1E8?style=flat-square) | ![](https://img.shields.io/badge/-%23A89A8C-A89A8C?style=flat-square) | ![](https://img.shields.io/badge/-%233A3732-3A3732?style=flat-square) |
   | Sunset Drift | ![](https://img.shields.io/badge/-%23FFF2E8-FFF2E8?style=flat-square) | ![](https://img.shields.io/badge/-%23E76A3C-E76A3C?style=flat-square) | ![](https://img.shields.io/badge/-%234B2145-4B2145?style=flat-square) |
+  | Burgundy Velvet | ![](https://img.shields.io/badge/-%23FBF0F3-FBF0F3?style=flat-square) | ![](https://img.shields.io/badge/-%23D88A9E-D88A9E?style=flat-square) | ![](https://img.shields.io/badge/-%2342001F-42001F?style=flat-square) |
+  | Burgundy Shades (dark) | ![](https://img.shields.io/badge/-%232B0014-2B0014?style=flat-square) | ![](https://img.shields.io/badge/-%23E8A3B6-E8A3B6?style=flat-square) | ![](https://img.shields.io/badge/-%23F2D5DE-F2D5DE?style=flat-square) |
 
   An inline script in `<head>` applies the saved theme **before first paint**, so the screen never flashes the default palette.
 - **Data that doesn't disappear** (details under [Architecture](#-architecture--tech-stack)):
@@ -141,7 +143,7 @@ Saves also fire on `visibilitychange`, `pagehide` and Capacitor's `pause` event.
 ```text
 finance-app/
 ├── www/
-│   └── index.html                 # The entire app: UI, 7 themes, state, storage, gestures
+│   └── index.html                 # The entire app: UI, 9 themes, state, storage, gestures
 ├── android/                       # Capacitor Android project
 │   ├── app/build.gradle           # versionCode/Name from env, optional release signing
 │   ├── app/src/main/

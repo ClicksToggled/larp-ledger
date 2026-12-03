@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Larp Ledger</title>
-<script>try{var _t=JSON.parse(localStorage.getItem('finance-tracker-v1')||'{}');if(_t&&['coral','mint','forest','aurora','ivory','sunset'].indexOf(_t.theme)>-1)document.documentElement.setAttribute('data-theme',_t.theme)}catch(e){}</script>
+<script>try{var _t=JSON.parse(localStorage.getItem('finance-tracker-v1')||'{}');if(_t&&['coral','mint','forest','aurora','ivory','sunset','velvet','shades'].indexOf(_t.theme)>-1)document.documentElement.setAttribute('data-theme',_t.theme)}catch(e){}</script>
 <style>
 :root{--bg:#EFE8DC;--surface:#E0D2BA;--surface-2:#F6F1E7;--gold:#A88B4E;--gold-deep:#8A6F3A;--ink:#4A3F33;--ink-soft:#7a6b58;--line:#d4c4a6}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -512,6 +512,102 @@ html[data-theme=sunset] .w-kicker i:last-child,html[data-theme=sunset] .w-divide
 html[data-theme=sunset] .w-box{background:rgba(255,249,244,.92);box-shadow:0 8px 22px rgba(75,33,69,.07)}
 html[data-theme=sunset] .w-box:focus-within{box-shadow:0 0 0 4px rgba(231,106,60,.2),0 8px 22px rgba(75,33,69,.07)}
 html[data-theme=sunset] #w-name::placeholder{color:rgba(142,94,126,.5)}
+
+/* theme: Burgundy Velvet */
+html[data-theme=velvet]{--bg:#FBF0F3;--surface:#F3D3DC;--surface-2:#FFF8FA;--gold:#D88A9E;--gold-deep:#8A1F4E;--ink:#42001F;--ink-soft:#8A5A6B;--line:#EBCBD5}
+html[data-theme=velvet] body{background:#f0d3dc}
+html[data-theme=velvet] .phone{background:radial-gradient(130% 55% at -10% 16%,rgba(216,138,158,.28),transparent 62%),radial-gradient(90% 45% at 105% -5%,rgba(255,255,255,.8),transparent 60%),radial-gradient(80% 40% at 105% 72%,rgba(102,0,51,.12),transparent 70%),var(--bg)}
+html[data-theme=velvet] .phone::after{background:linear-gradient(to bottom,rgba(251,240,243,0),var(--bg) 88%)}
+html[data-theme=velvet] .hero{background:linear-gradient(115deg,#B8566F 0%,#E7A9B9 20%,#FBE6EC 34%,#D88A9E 50%,#B04A68 68%,#F0BFCC 84%,#C46A84 100%);box-shadow:0 16px 34px rgba(158,42,75,.34),inset 0 1px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(102,0,51,.35);color:#42001F}
+html[data-theme=velvet] .hero-glow{background:linear-gradient(115deg,rgba(255,255,255,0) 0%,rgba(255,240,244,.5) 16%,rgba(255,255,255,0) 32%,rgba(102,0,51,.22) 50%,rgba(255,255,255,0) 66%,rgba(255,240,244,.42) 82%,rgba(255,255,255,0) 100%)}
+html[data-theme=velvet] .hero .label,html[data-theme=velvet] .hero .meta,html[data-theme=velvet] .cur{color:#660033}
+html[data-theme=velvet] .hero .big{color:#42001F}
+html[data-theme=velvet] .hero .light{color:#42001F}
+html[data-theme=velvet] .hero .bar{background:rgba(66,0,31,.2)}
+html[data-theme=velvet] .hero .bar i{background:linear-gradient(90deg,#42001F,#7A1040)}
+html[data-theme=velvet] .bar i{background:linear-gradient(90deg,#D88A9E,#660033)}
+html[data-theme=velvet] .hero .dark,html[data-theme=velvet] .submit{background:linear-gradient(180deg,#7A1040,#42001F);color:#FBF0F3;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 8px 18px rgba(66,0,31,.28)}
+html[data-theme=velvet] .circ{background:linear-gradient(145deg,rgba(255,255,255,.8),rgba(255,248,250,.45));box-shadow:0 6px 18px rgba(66,0,31,.10),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(216,138,158,.16)}
+html[data-theme=velvet] .circ.avatar{background:linear-gradient(145deg,#FFF8FA,#F3D3DC)}
+html[data-theme=velvet] .tx{background:linear-gradient(160deg,rgba(255,255,255,.66),rgba(255,248,250,.4));box-shadow:0 12px 32px rgba(66,0,31,.07),inset 0 1px 0 rgba(255,255,255,.95)}
+html[data-theme=velvet] .ico{box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 3px 8px rgba(66,0,31,.09)}
+html[data-theme=velvet] .nav{background:rgba(255,248,250,.94);box-shadow:0 14px 36px rgba(66,0,31,.2),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -10px 18px rgba(216,138,158,.07)}
+html[data-theme=velvet] .ind{background:linear-gradient(180deg,#7A1040,#42001F);box-shadow:0 8px 20px rgba(66,0,31,.32),inset 0 1px 0 rgba(255,255,255,.24)}
+html[data-theme=velvet] .sheet-bg{background:rgba(66,0,31,.35)}
+html[data-theme=velvet] .sheet{box-shadow:0 -22px 50px rgba(66,0,31,.2)}
+html[data-theme=velvet] .wc-in,html[data-theme=velvet] .face{background:linear-gradient(135deg,#8C1F4A,#42001F);color:#FBF0F3;box-shadow:0 14px 30px rgba(66,0,31,.28),inset 0 1px 0 rgba(255,255,255,.22)}
+html[data-theme=velvet] .wcard.c2 .wc-in,html[data-theme=velvet] .face.c2{background:linear-gradient(135deg,#FFF8FA,#F3D3DC);color:#42001F}
+html[data-theme=velvet] .wcard.c3 .wc-in,html[data-theme=velvet] .face.c3{background:linear-gradient(135deg,#D88A9E,#F7DCE4);color:#42001F}
+html[data-theme=velvet] .face.b{background:linear-gradient(135deg,#660033,#2B0014);color:#FBF0F3}
+html[data-theme=velvet] .chip{background:linear-gradient(135deg,#FBF0F3,#D88A9E)}
+html[data-theme=velvet] .stripe{background:#1a000c}
+html[data-theme=velvet] .sig{background:#FBF0F3;color:#2B0014}
+html[data-theme=velvet] .sp-dark{background:radial-gradient(ellipse at 50% 45%,#3d0a22 0%,#1e0010 70%)}
+html[data-theme=velvet] .sp-grad{background:linear-gradient(180deg,#FBF0F3 0%,#F3D3DC 30%,#D88A9E 56%,#9E2A4B 80%,#660033 100%)}
+html[data-theme=velvet] .sp-bloom{background:radial-gradient(ellipse 70% 38% at 50% 50%,rgba(251,240,243,.95) 0%,rgba(216,138,158,.85) 28%,rgba(102,0,51,.7) 55%,rgba(102,0,51,0) 80%),radial-gradient(ellipse 60% 30% at 32% 62%,rgba(158,42,75,.6),rgba(158,42,75,0) 70%)}
+html[data-theme=velvet] .sp-svg .g{stroke:#F3D3DC}
+html[data-theme=velvet] #spd stop:nth-child(1){stop-color:#fff8fa}
+html[data-theme=velvet] #spd stop:nth-child(2){stop-color:#f3d3dc}
+html[data-theme=velvet] #spd stop:nth-child(3){stop-color:#d88a9e}
+html[data-theme=velvet] .w-orb{background:radial-gradient(circle,rgba(216,138,158,.34),rgba(216,138,158,0) 68%)}
+html[data-theme=velvet] .w-ring{border-color:rgba(216,138,158,.3)}
+html[data-theme=velvet] .w-ring.r2{border-color:rgba(216,138,158,.16)}
+html[data-theme=velvet] .w-kicker i,html[data-theme=velvet] .w-divider i{background:linear-gradient(90deg,rgba(216,138,158,0),var(--gold))}
+html[data-theme=velvet] .w-kicker i:last-child,html[data-theme=velvet] .w-divider i:last-child{background:linear-gradient(270deg,rgba(216,138,158,0),var(--gold))}
+html[data-theme=velvet] .w-box{background:rgba(255,248,250,.92);box-shadow:0 8px 22px rgba(66,0,31,.07)}
+html[data-theme=velvet] .w-box:focus-within{box-shadow:0 0 0 4px rgba(216,138,158,.22),0 8px 22px rgba(66,0,31,.07)}
+html[data-theme=velvet] #w-name::placeholder{color:rgba(138,90,107,.5)}
+
+/* theme: Burgundy Shades (dark) */
+html[data-theme=shades]{--bg:#2B0014;--surface:#4A0A26;--surface-2:#3A0A1E;--gold:#E8A3B6;--gold-deep:#F2C1CF;--ink:#F2D5DE;--ink-soft:#C496A6;--line:#4F1630}
+html[data-theme=shades] body{background:#1f000e}
+html[data-theme=shades] .phone{background:radial-gradient(130% 55% at -10% 16%,rgba(158,42,75,.34),transparent 62%),radial-gradient(90% 45% at 105% -5%,rgba(242,213,222,.10),transparent 60%),radial-gradient(80% 40% at 105% 72%,rgba(102,0,51,.40),transparent 70%),var(--bg)}
+html[data-theme=shades] .phone::after{background:linear-gradient(to bottom,rgba(43,0,20,0),var(--bg) 88%)}
+html[data-theme=shades] .hero{background:linear-gradient(115deg,#C2577A 0%,#E7A9BA 20%,#F7E1E8 34%,#D27C96 50%,#B04A6C 68%,#EDB9C7 84%,#C46482 100%);box-shadow:0 16px 34px rgba(10,0,5,.45),inset 0 1px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(102,0,51,.35);color:#2B0014}
+html[data-theme=shades] .hero-glow{background:linear-gradient(115deg,rgba(255,255,255,0) 0%,rgba(255,240,244,.5) 16%,rgba(255,255,255,0) 32%,rgba(102,0,51,.24) 50%,rgba(255,255,255,0) 66%,rgba(255,240,244,.42) 82%,rgba(255,255,255,0) 100%)}
+html[data-theme=shades] .hero .label,html[data-theme=shades] .hero .meta,html[data-theme=shades] .cur{color:#5A0F30}
+html[data-theme=shades] .hero .big{color:#2B0014}
+html[data-theme=shades] .hero .light{color:#2B0014}
+html[data-theme=shades] .hero .bar{background:rgba(43,0,20,.2)}
+html[data-theme=shades] .hero .bar i{background:linear-gradient(90deg,#2B0014,#660033)}
+html[data-theme=shades] .bar i{background:linear-gradient(90deg,#9E2A4B,#F2D5DE)}
+html[data-theme=shades] .hero .dark,html[data-theme=shades] .submit{background:linear-gradient(180deg,#7A1838,#4A0A26);color:#F2D5DE;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 8px 18px rgba(10,0,5,.3)}
+html[data-theme=shades] .circ.avatar{background:linear-gradient(145deg,#9E2A4B,#4A0A26)}
+html[data-theme=shades] .ind{background:linear-gradient(180deg,#F2D5DE,#D98AA0);box-shadow:0 8px 20px rgba(10,0,5,.4),inset 0 1px 0 rgba(255,255,255,.4)}
+html[data-theme=shades] .sheet-bg{background:rgba(10,0,5,.5)}
+html[data-theme=shades] .sheet{box-shadow:0 -22px 50px rgba(10,0,5,.4)}
+html[data-theme=shades] .wc-in,html[data-theme=shades] .face{background:linear-gradient(135deg,#9E2A4B,#4A0A26);color:#F2D5DE;box-shadow:0 14px 30px rgba(10,0,5,.4),inset 0 1px 0 rgba(255,255,255,.22)}
+html[data-theme=shades] .wcard.c2 .wc-in,html[data-theme=shades] .face.c2{background:linear-gradient(135deg,#F7E1E8,#D9A9B8);color:#2B0014}
+html[data-theme=shades] .wcard.c3 .wc-in,html[data-theme=shades] .face.c3{background:linear-gradient(135deg,#F0B7C6,#C46482);color:#2B0014}
+html[data-theme=shades] .face.b{background:linear-gradient(135deg,#660033,#1a000c);color:#F2D5DE}
+html[data-theme=shades] .chip{background:linear-gradient(135deg,#F7E1E8,#D98AA0)}
+html[data-theme=shades] .stripe{background:#0d0006}
+html[data-theme=shades] .sig{background:#F2D5DE;color:#2B0014}
+html[data-theme=shades] .sp-dark{background:radial-gradient(ellipse at 50% 45%,#3d0a22 0%,#160009 70%)}
+html[data-theme=shades] .sp-grad{background:linear-gradient(180deg,#F2D5DE 0%,#D98AA0 30%,#9E2A4B 56%,#660033 80%,#2B0014 100%)}
+html[data-theme=shades] .sp-bloom{background:radial-gradient(ellipse 70% 38% at 50% 50%,rgba(242,213,222,.95) 0%,rgba(158,42,75,.85) 28%,rgba(102,0,51,.7) 55%,rgba(102,0,51,0) 80%),radial-gradient(ellipse 60% 30% at 32% 62%,rgba(217,138,160,.6),rgba(217,138,160,0) 70%)}
+html[data-theme=shades] .sp-svg .g{stroke:#D98AA0}
+html[data-theme=shades] #spd stop:nth-child(1){stop-color:#fff4f7}
+html[data-theme=shades] #spd stop:nth-child(2){stop-color:#f2d5de}
+html[data-theme=shades] #spd stop:nth-child(3){stop-color:#d98aa0}
+html[data-theme=shades] .w-orb{background:radial-gradient(circle,rgba(158,42,75,.42),rgba(158,42,75,0) 68%)}
+html[data-theme=shades] .w-ring{border-color:rgba(232,163,182,.3)}
+html[data-theme=shades] .w-ring.r2{border-color:rgba(232,163,182,.16)}
+html[data-theme=shades] .w-kicker i,html[data-theme=shades] .w-divider i{background:linear-gradient(90deg,rgba(232,163,182,0),var(--gold))}
+html[data-theme=shades] .w-kicker i:last-child,html[data-theme=shades] .w-divider i:last-child{background:linear-gradient(270deg,rgba(232,163,182,0),var(--gold))}
+html[data-theme=shades] .w-box:focus-within{box-shadow:0 0 0 4px rgba(232,163,182,.22),0 8px 22px rgba(0,0,0,.2)}
+html[data-theme=shades] #w-name::placeholder{color:rgba(196,150,166,.5)}
+/* dark-surface fixes (same approach as Forest Glow) */
+html[data-theme=shades] .circ{background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border-color:rgba(255,255,255,.14);box-shadow:0 6px 18px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.12)}
+html[data-theme=shades] .tx{background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border-color:rgba(255,255,255,.09);box-shadow:0 12px 32px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.08)}
+html[data-theme=shades] .ico{background:linear-gradient(145deg,rgba(255,255,255,.12),var(--surface));box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 3px 8px rgba(0,0,0,.25)}
+html[data-theme=shades] .nav{background:rgba(58,10,30,.94);border-color:rgba(255,255,255,.12);box-shadow:0 14px 36px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12)}
+html[data-theme=shades] .sheet{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,0) 130px),var(--bg);border-top-color:rgba(255,255,255,.1)}
+html[data-theme=shades] input,html[data-theme=shades] select{background:rgba(255,255,255,.06);color:var(--ink);box-shadow:inset 0 1px 2px rgba(0,0,0,.3)}
+html[data-theme=shades] select option{background:#2B0014;color:#F2D5DE}
+html[data-theme=shades] .pad button{background:rgba(255,255,255,.06)}
+html[data-theme=shades] .w-box{background:rgba(255,255,255,.06);box-shadow:0 8px 22px rgba(0,0,0,.2)}
+html[data-theme=shades] .th-opt{background:rgba(255,255,255,.04)}
 /* ---- menu + palette picker ---- */
 .sheet.auto{height:auto;max-height:80%}
 .menu-item{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px;margin-bottom:10px;border-radius:18px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font:inherit;font-size:15px;cursor:pointer;min-height:64px}
@@ -758,6 +854,18 @@ button:active,.dark:active,.submit:active,.w-continue:active{filter:none}
         <div class="th-name">Sunset Drift</div>
         <div class="th-sw"><b style="background:#FFD8B4"></b><b style="background:#E76A3C"></b><b style="background:#C0809B"></b><b style="background:#4B2145"></b></div>
       </button>
+      <button class="th-opt" data-t="velvet" onclick="setTheme('velvet')">
+        <div class="th-prev" style="background:linear-gradient(160deg,#FFF8FA,#F3D3DC)"><i style="background:linear-gradient(115deg,#B8566F,#FBE6EC 40%,#C46A84)"></i></div>
+        <span class="th-chk"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>
+        <div class="th-name">Burgundy Velvet</div>
+        <div class="th-sw"><b style="background:#FBF0F3"></b><b style="background:#D88A9E"></b><b style="background:#660033"></b><b style="background:#42001F"></b></div>
+      </button>
+      <button class="th-opt" data-t="shades" onclick="setTheme('shades')">
+        <div class="th-prev" style="background:linear-gradient(160deg,#4A0A26,#2B0014)"><i style="background:linear-gradient(115deg,#C2577A,#F7E1E8 40%,#B04A6C)"></i></div>
+        <span class="th-chk"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>
+        <div class="th-name">Burgundy Shades</div>
+        <div class="th-sw"><b style="background:#F2D5DE"></b><b style="background:#9E2A4B"></b><b style="background:#660033"></b><b style="background:#2B0014"></b></div>
+      </button>
     </div>
     <div class="note">Changes the whole app, including the start-up animation.</div>
   </div>
@@ -977,8 +1085,8 @@ function openSheet(w){
   if (w === 'name') $('n-val').value = state.name || '';
   if (w === 'theme' || w === 'menu') markTheme();
 }
-const THEMES = {original:'Original', coral:'Coral Velvet', mint:'Mint Breeze', forest:'Forest Glow', aurora:'Aurora Blend', ivory:'Ivory Taupe', sunset:'Sunset Drift'};
-const DARK_THEMES = {forest:1};
+const THEMES = {original:'Original', coral:'Coral Velvet', mint:'Mint Breeze', forest:'Forest Glow', aurora:'Aurora Blend', ivory:'Ivory Taupe', sunset:'Sunset Drift', velvet:'Burgundy Velvet', shades:'Burgundy Shades'};
+const DARK_THEMES = {forest:1, shades:1};
 const barStyle = () => DARK_THEMES[state.theme] ? 'DARK' : 'LIGHT';
 function applyTheme(t){
   if (t && t !== 'original' && THEMES[t]) document.documentElement.setAttribute('data-theme', t);
