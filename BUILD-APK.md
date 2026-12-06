@@ -34,7 +34,7 @@ Or with USB debugging on:  adb install -r android/app/build/outputs/apk/debug/ap
 Android Studio > Device Manager > Create Device > start it, then drag app-debug.apk onto the emulator.
 
 ## Changing the app later
-Edit www/index.html, run `npx cap sync android`, then build again.
+Edit the files in www/, run `npx cap sync android`, then build again.
 
 ## Notes
 - Your data (name, balance, activity, cards, PIN, theme) is saved twice on the phone:

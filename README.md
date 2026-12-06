@@ -39,7 +39,7 @@ Larp Ledger does just that:
 - **A card wallet** that holds only network, bank, last four digits and the bank's hotline. No full numbers, no CVV.
 - **Everything stays on the phone.** The app makes no network requests, and the data is written to two separate stores so a WebView wipe doesn't take it with it.
 
-The whole UI is the single file [`www/index.html`](www/index.html) (~1.7k lines: markup, styles, nine themes and logic), with no framework and no bundler. [Capacitor 8](https://capacitorjs.com) wraps it as a native Android app.
+The whole UI is three plain files in [`www/`](www): `index.html` (markup), `styles.css` (styles and the nine themes) and `app.js` (logic), with no framework and no bundler. [Capacitor 8](https://capacitorjs.com) wraps it as a native Android app.
 
 ---
 
@@ -127,7 +127,7 @@ The whole UI is the single file [`www/index.html`](www/index.html) (~1.7k lines:
 
 ```mermaid
 flowchart LR
-  subgraph UI["www/index.html"]
+  subgraph UI["www/app.js"]
     A["Gestures & taps<br/>sheets · long-press · swipe · drag"] --> B["state mutation<br/>addExpense · saveEdit · addCard · setTheme …"]
     B --> R["refreshAll() / renderStack()"]
   end
@@ -149,7 +149,9 @@ Saves also fire on `visibilitychange`, `pagehide` and Capacitor's `pause` event.
 ```text
 finance-app/
 ├── www/
-│   └── index.html                 # The entire app: UI, 9 themes, state, storage, gestures
+│   ├── index.html                 # Markup and the before-first-paint theme script
+│   ├── styles.css                 # Styles and the 9 themes
+│   └── app.js                     # State, storage, gestures, rendering
 ├── android/                       # Capacitor Android project
 │   ├── app/build.gradle           # versionCode/Name from env, optional release signing
 │   ├── app/src/main/
@@ -180,7 +182,7 @@ npm install
 npx cap sync android
 ```
 
-`cap sync` copies `www/` into `android/app/src/main/assets/public` and registers the plugins. Re-run it after every change to `www/index.html`.
+`cap sync` copies `www/` into `android/app/src/main/assets/public` and registers the plugins. Re-run it after every change in `www/`.
 
 ### 2. Run or build
 
@@ -204,7 +206,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ### 3. Quick UI iteration (no Android)
 
-`www/index.html` is self-contained. Open it in a desktop browser and it renders inside a 390 × 844 phone frame. Native-only pieces (the Preferences mirror, the back button, system bars) are feature-detected and skipped.
+`www/` is self-contained. Open `www/index.html` in a desktop browser and it renders inside a 390 × 844 phone frame. Native-only pieces (the Preferences mirror, the back button, system bars) are feature-detected and skipped.
 
 ### Environment variables (optional)
 
