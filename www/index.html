@@ -635,15 +635,6 @@ button{transition:transform .2s cubic-bezier(.2,.8,.2,1),background-color .25s e
 button:active,.dark:active,.submit:active,.w-continue:active{filter:none}
 .dark:active,.submit:active,.w-continue:active{opacity:.88}
 
-/* ---- app icon picker ---- */
-.ic-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:4px}
-.ic-opt{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 6px 10px;border:1.5px solid var(--line);border-radius:20px;background:var(--surface-2);color:var(--ink);font:inherit;font-size:12px;cursor:pointer;text-align:center}
-.ic-opt svg{display:block;width:58px;height:58px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.14))}
-.ic-opt.on{border-color:var(--gold-deep);box-shadow:0 0 0 3px rgba(0,0,0,.04)}
-.ic-opt .th-chk{top:8px;right:8px;width:22px;height:22px}
-.ic-opt.on .th-chk{display:flex}
-html[data-theme=forest] .ic-opt,html[data-theme=shades] .ic-opt{background:rgba(255,255,255,.04)}
-
 /* ---- gestures: fluid tab swipe + swipe-to-close ---- */
 .sheet{touch-action:pan-y}
 .screen.peek:not(.on){visibility:visible;opacity:1;pointer-events:none}
@@ -821,14 +812,6 @@ html[data-theme=forest] .ic-opt,html[data-theme=shades] .ic-opt{background:rgba(
     <h2>Options</h2>
     <button class="menu-item" onclick="openSheet('bal')"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v12H4z"/><path d="M4 7l3-3h10l3 3M16 13h2"/></svg></span><span>Update balance<small>Set your savings balance</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     <button class="menu-item" onclick="openSheet('theme')"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.7-.8 1.7-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="14.5" cy="7" r="1"/></svg></span><span>Color palette<small id="th-cur">Original</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-    <button class="menu-item" onclick="openSheet('icon')"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M7.5 10.5h9v6h-9z"/><path d="M14 13.5h3"/></svg></span><span>App icon<small id="ic-cur">Ivory Taupe</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-  </div>
-
-  <div class="sheet auto" id="sh-icon">
-    <div class="grab"></div>
-    <h2>App icon</h2>
-    <div class="ic-grid" id="ic-grid"></div>
-    <div class="note">The new icon shows on your home screen after you leave the app. Some launchers remove the old home-screen shortcut when the icon changes; add it again from the app drawer.</div>
   </div>
 
   <div class="sheet auto" id="sh-theme">
@@ -1101,8 +1084,7 @@ function updateDots(){ document.querySelectorAll('#dots i').forEach((d, i) => d.
 
 function openSheet(w){
   closeSheet();
-  $({exp:'sh-exp', inc:'sh-inc', bal:'sh-bal', addcard:'sh-addcard', name:'sh-name', edit:'sh-edit', menu:'sh-menu', theme:'sh-theme', icon:'sh-icon'}[w]).classList.add('on');
-  if (w === 'icon' || w === 'menu') refreshIcon();
+  $({exp:'sh-exp', inc:'sh-inc', bal:'sh-bal', addcard:'sh-addcard', name:'sh-name', edit:'sh-edit', menu:'sh-menu', theme:'sh-theme'}[w]).classList.add('on');
   $('sbg').classList.add('on');
   $('phone').classList.add('sheeted');
   if (w === 'exp') renderExp();
@@ -1128,61 +1110,6 @@ function setTheme(t){
   try { sysBars(barStyle()); } catch(e){}
   toast(THEMES[t] + ' applied');
 }
-/* ---- app icon: one launcher icon per theme, switched natively by the AppIcon plugin ---- */
-// gradient light -> accent -> deep, wallet colour, clasp colour (same values as the Android icons)
-const ICONS = {
-  ivory:   ['#E6D8C8','#A89A8C','#3A3732','#FAF6EC','#3A3732'],
-  original:['#F2E2AE','#C9A45A','#4A3F33','#F6F1E7','#4A3F33'],
-  coral:   ['#FFD8C4','#E0675A','#4E211B','#FFF8F2','#4E211B'],
-  mint:    ['#CDEFE0','#2FB58C','#0F3B30','#F7FFFA','#0F3B30'],
-  forest:  ['#D9A652','#2E5A3A','#0B2015','#EEF1D6','#0F2A1C'],
-  aurora:  ['#FFE3E8','#B9B5F5','#3B2D5C','#FDFAFF','#3B2D5C'],
-  sunset:  ['#FFD8B4','#E76A3C','#4B2145','#FFF9F4','#4B2145'],
-  velvet:  ['#F3D3DC','#D88A9E','#660033','#FBF0F3','#42001F'],
-  shades:  ['#D98AA0','#9E2A4B','#2B0014','#F2D5DE','#2B0014']
-};
-function iconSvg(k){
-  const [a, b, c, w, s] = ICONS[k], id = 'ai-' + k;
-  return `<svg viewBox="0 0 1024 1024" aria-hidden="true"><defs>
-<linearGradient id="${id}-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".45" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient>
-<radialGradient id="${id}-h" cx=".22" cy=".18" r=".75"><stop offset="0" stop-color="${w}" stop-opacity=".55"/><stop offset="1" stop-color="${w}" stop-opacity="0"/></radialGradient>
-<clipPath id="${id}-c"><rect width="1024" height="1024" rx="228"/></clipPath></defs>
-<g clip-path="url(#${id}-c)"><rect width="1024" height="1024" fill="url(#${id}-g)"/><rect width="1024" height="1024" fill="url(#${id}-h)"/>
-<g transform="translate(-28 0)"><rect x="286" y="232" width="420" height="220" rx="56" fill="${w}" fill-opacity=".45" transform="rotate(-9 496 342)"/>
-<rect x="212" y="330" width="600" height="452" rx="110" fill="${w}"/><rect x="600" y="492" width="268" height="148" rx="74" fill="${s}"/><circle cx="674" cy="566" r="28" fill="${w}"/></g></g></svg>`;
-}
-const CHECK = '<span class="th-chk"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>';
-$('ic-grid').innerHTML = Object.keys(ICONS).map(k => `<button class="ic-opt" data-i="${k}" onclick="pickIcon('${k}')">${iconSvg(k)}${CHECK}<span>${THEMES[k]}</span></button>`).join('');
-const iconPlugin = () => {
-  try {
-    const C = window.Capacitor;
-    if (!C || !C.isNativePlatform || !C.isNativePlatform()) return null;
-    return (C.Plugins && C.Plugins.AppIcon) || (C.registerPlugin ? C.registerPlugin('AppIcon') : null);
-  } catch(e){ return null; }
-};
-let iconCur = 'ivory', iconPending = null;
-function markIcon(){
-  const sel = iconPending || iconCur;
-  document.querySelectorAll('.ic-opt').forEach(b => b.classList.toggle('on', b.dataset.i === sel));
-  $('ic-cur').textContent = THEMES[sel] + (iconPending ? ' · after you leave the app' : '');
-}
-async function refreshIcon(){
-  const P = iconPlugin();
-  if (P) { try { const r = await P.getIcon(); iconCur = ICONS[r.icon] ? r.icon : 'ivory'; iconPending = ICONS[r.pending] && r.pending !== iconCur ? r.pending : null; } catch(e){} }
-  markIcon();
-}
-async function pickIcon(k){
-  if (!ICONS[k]) return;
-  const P = iconPlugin();
-  if (!P) { toast('App icons can be changed in the Android app'); return; }
-  try {
-    await P.setIcon({icon: k});
-    iconPending = k === iconCur ? null : k;
-    markIcon();
-    toast(iconPending ? 'Icon changes when you leave the app' : 'Keeping this icon');
-  } catch(e){ toast('Could not change the icon'); }
-}
-
 function closeSheet(){
   document.querySelectorAll('.sheet').forEach(s => s.classList.remove('on'));
   $('sbg').classList.remove('on');
