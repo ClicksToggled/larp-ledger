@@ -21,13 +21,14 @@
         </activity>
 
         <!--
-            Launcher entries. Every alias shows the same icon. v1.3 let users switch between
-            these aliases (per-theme icons); that feature is gone, but an alias someone enabled
-            stays enabled across updates, so the aliases must remain or that user would lose the
-            launcher entry. ".MainActivity" is the default and the pre-1.3 component name.
-            Never rename or remove an alias.
+            Launcher entries, one per theme. Exactly one is enabled; AppIconPlugin enables the
+            one for the current theme when the app goes to the background.
+            ".MainActivity" (the Original theme, the default) keeps the pre-1.3 launcher name,
+            so existing home-screen shortcuts survive updates.
+            Never rename or remove an alias: an alias a user has enabled stays enabled across
+            updates, and removing it would leave that user without a launcher entry.
         -->
-        <!-- default -->
+        <!-- Original: Paper & Ink (default) -->
         <activity-alias
             android:name=".MainActivity"
             android:targetActivity=".LedgerActivity"
@@ -42,28 +43,13 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- kept for v1.3 upgrades (original) -->
-        <activity-alias
-            android:name=".IconOriginal"
-            android:targetActivity=".LedgerActivity"
-            android:label="@string/app_name"
-            android:icon="@mipmap/ic_launcher"
-            android:roundIcon="@mipmap/ic_launcher_round"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-
-        <!-- kept for v1.3 upgrades (coral) -->
+        <!-- Coral Velvet: Sunrise -->
         <activity-alias
             android:name=".IconCoral"
             android:targetActivity=".LedgerActivity"
             android:label="@string/app_name"
-            android:icon="@mipmap/ic_launcher"
-            android:roundIcon="@mipmap/ic_launcher_round"
+            android:icon="@mipmap/ic_launcher_coral"
+            android:roundIcon="@mipmap/ic_launcher_coral_round"
             android:enabled="false"
             android:exported="true">
             <intent-filter>
@@ -72,13 +58,13 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- kept for v1.3 upgrades (mint) -->
+        <!-- Mint Breeze: Mint Fresh -->
         <activity-alias
             android:name=".IconMint"
             android:targetActivity=".LedgerActivity"
             android:label="@string/app_name"
-            android:icon="@mipmap/ic_launcher"
-            android:roundIcon="@mipmap/ic_launcher_round"
+            android:icon="@mipmap/ic_launcher_mint"
+            android:roundIcon="@mipmap/ic_launcher_mint_round"
             android:enabled="false"
             android:exported="true">
             <intent-filter>
@@ -87,13 +73,13 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- kept for v1.3 upgrades (forest) -->
+        <!-- Forest Glow: Amber Night -->
         <activity-alias
             android:name=".IconForest"
             android:targetActivity=".LedgerActivity"
             android:label="@string/app_name"
-            android:icon="@mipmap/ic_launcher"
-            android:roundIcon="@mipmap/ic_launcher_round"
+            android:icon="@mipmap/ic_launcher_forest"
+            android:roundIcon="@mipmap/ic_launcher_forest_round"
             android:enabled="false"
             android:exported="true">
             <intent-filter>
@@ -102,13 +88,13 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- kept for v1.3 upgrades (aurora) -->
+        <!-- Aurora Blend: Electric Sky -->
         <activity-alias
             android:name=".IconAurora"
             android:targetActivity=".LedgerActivity"
             android:label="@string/app_name"
-            android:icon="@mipmap/ic_launcher"
-            android:roundIcon="@mipmap/ic_launcher_round"
+            android:icon="@mipmap/ic_launcher_aurora"
+            android:roundIcon="@mipmap/ic_launcher_aurora_round"
             android:enabled="false"
             android:exported="true">
             <intent-filter>
@@ -117,13 +103,28 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- kept for v1.3 upgrades (sunset) -->
+        <!-- Ivory Taupe: Solid Clean -->
+        <activity-alias
+            android:name=".IconIvory"
+            android:targetActivity=".LedgerActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher_ivory"
+            android:roundIcon="@mipmap/ic_launcher_ivory_round"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- Sunset Drift: Gold Leaf -->
         <activity-alias
             android:name=".IconSunset"
             android:targetActivity=".LedgerActivity"
             android:label="@string/app_name"
-            android:icon="@mipmap/ic_launcher"
-            android:roundIcon="@mipmap/ic_launcher_round"
+            android:icon="@mipmap/ic_launcher_sunset"
+            android:roundIcon="@mipmap/ic_launcher_sunset_round"
             android:enabled="false"
             android:exported="true">
             <intent-filter>
@@ -132,13 +133,13 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- kept for v1.3 upgrades (velvet) -->
+        <!-- Burgundy Velvet: Burgundy Bloom -->
         <activity-alias
             android:name=".IconVelvet"
             android:targetActivity=".LedgerActivity"
             android:label="@string/app_name"
-            android:icon="@mipmap/ic_launcher"
-            android:roundIcon="@mipmap/ic_launcher_round"
+            android:icon="@mipmap/ic_launcher_velvet"
+            android:roundIcon="@mipmap/ic_launcher_velvet_round"
             android:enabled="false"
             android:exported="true">
             <intent-filter>
@@ -147,9 +148,24 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- kept for v1.3 upgrades (shades) -->
+        <!-- Burgundy Shades: Burgundy Night -->
         <activity-alias
             android:name=".IconShades"
+            android:targetActivity=".LedgerActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher_shades"
+            android:roundIcon="@mipmap/ic_launcher_shades_round"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- v1.3 Original alias, never chosen now; kept for upgrades and switched off by the plugin -->
+        <activity-alias
+            android:name=".IconOriginal"
             android:targetActivity=".LedgerActivity"
             android:label="@string/app_name"
             android:icon="@mipmap/ic_launcher"

@@ -68,7 +68,7 @@ The whole UI is the single file [`www/index.html`](www/index.html) (~1.7k lines:
 | **Recent activity** | Incomes (`↑`, `+LKR`) and expenses (receipt icon, `−LKR`) newest first, with the date and `•••• 1234` or *No card*. **Long-press a row for 480 ms** to open its edit sheet (with a short vibration where supported). |
 | **Bottom sheets** | Expenses (list + add form with a card picker), Add income, Edit activity, Your name, Options, Color palette, Update balance, Add card. **Swipe a sheet left or right** to dismiss it (past 28% of the width, or a quick flick). The sheet follows your finger and slides out. You can also drag the grab bar or title **down more than 120 px**, or tap the dimmed backdrop. Vertical scrolling and drags that start in a text field are left alone. |
 | **Edit activity** | Change the amount, note/source and card. Saving or deleting recalculates the savings balance. **Delete** turns red with *"Tap again to delete"* and disarms after 3 s. |
-| **Options → Color palette** | A 2-column grid of the 9 themes with previews and swatches. The switch uses the View Transitions API when available, and the system-bar style follows (dark bars for *Forest Glow* and *Burgundy Shades*). |
+| **Options → Color palette** | A 2-column grid of the 9 themes with previews and swatches. The switch uses the View Transitions API when available, and the system-bar style follows (dark bars for *Forest Glow* and *Burgundy Shades*). The **app icon follows the theme**: once you leave the app, the home-screen icon changes to that theme's icon (Android only). |
 | **Cards wallet** | Cards stack 40 px apart and **spread to 110 px as you scroll**. Drag the front card **down** to send it to the back, or drag a back card **up** to bring it forward. Tap a card to open its detail screen. |
 | **Navigation** | Floating pill nav (Home / Cards) with a sliding indicator on a springy `cubic-bezier(.34,1.4,.64,1)` curve. **Swipe horizontally** to switch tabs. Both screens move 1:1 with your finger, side by side, and the nav indicator follows. Release past 30% of the width, or flick, to commit. The settle animation's speed matches your flick. At an edge the screen rubber-bands. A card's detail screen swipes back to Cards. The Android **back button** closes a sheet, then goes Detail → Cards → Home, then exits. |
 
@@ -98,7 +98,11 @@ The whole UI is the single file [`www/index.html`](www/index.html) (~1.7k lines:
   - Every save is validated.
   - The previous save is kept as a backup.
   - Every save is mirrored to Android native storage, which Android Auto Backup covers.
-- **One fixed app icon.** An ASCII-art *L²* in corner brackets, on black. It is an adaptive icon (sized so the brackets stay whole under circle, squircle and rounded-square masks) plus legacy square and round PNGs for every density. The icon stays the same whichever theme you pick.
+- **An app icon for every theme.** Each theme has its own icon: an ASCII-art *L²* in corner brackets, in that theme's colours. The icon follows whichever theme you pick.
+
+  <img src="docs/assets/theme-icons.png" alt="The nine launcher icons, in theme order: Original, Coral Velvet, Mint Breeze, Forest Glow, Aurora Blend, Ivory Taupe, Sunset Drift, Burgundy Velvet, Burgundy Shades" width="720" />
+
+  Every icon is an adaptive icon, sized so the brackets stay whole under circle, squircle and rounded-square masks. Each also has legacy square and round PNGs for every density.
 - **Smooth on Android WebView.** Off-screen tabs get `visibility:hidden`, ambient animations pause while a sheet is open, while Home is hidden, or mid-swipe. Gesture updates are batched into one `requestAnimationFrame` per frame and use only `transform`, and `prefers-reduced-motion` turns the loops off.
 
 ---
@@ -113,8 +117,9 @@ The whole UI is the single file [`www/index.html`](www/index.html) (~1.7k lines:
 | **Local storage (mirror)** | [`@capacitor/preferences`](https://capacitorjs.com/docs/apis/preferences) `^8.0.1` → Android SharedPreferences (`CapacitorStorage.xml`). On launch, a newer native copy (by `savedAt`) wins and the page reloads with it. | `mirror()`, `nativeRestore()` |
 | **Backup** | Android Auto Backup + device transfer, scoped to `CapacitorStorage.xml` only. | [`backup_rules.xml`](android/app/src/main/res/xml/backup_rules.xml), [`data_extraction_rules.xml`](android/app/src/main/res/xml/data_extraction_rules.xml) |
 | **Security** | Web Crypto `crypto.subtle.digest('SHA-256')` over `salt:pin`, with a 16-byte salt from `crypto.getRandomValues`. It's a screen lock, not encryption. | `hashPin()`, `newSalt()` |
-| **Native shell** | Capacitor 8: `@capacitor/core` + `@capacitor/android` (locked at 8.6.3). `LedgerActivity extends BridgeActivity`. It is launched through `activity-alias` entries that all show the same icon. The default alias keeps the old `.MainActivity` name, so existing shortcuts keep working. The other 8 aliases are left over from v1.3's per-theme icons and stay so that upgrades never lose the launcher entry. App ID `com.senuka.finance`, served over `https://localhost`. | [`capacitor.config.json`](capacitor.config.json), [`android/`](android) |
+| **Native shell** | Capacitor 8: `@capacitor/core` + `@capacitor/android` (locked at 8.6.3). `LedgerActivity extends BridgeActivity` and registers `AppIconPlugin`. It is launched through one `activity-alias` per theme. The default alias (Original) keeps the old `.MainActivity` name, so existing shortcuts keep working. App ID `com.senuka.finance`, served over `https://localhost`. | [`capacitor.config.json`](capacitor.config.json), [`android/`](android) |
 | **Key plugins** | [`@capacitor/app`](https://capacitorjs.com/docs/apis/app) `^8.0.0` (hardware back button, `pause` → save, `resume` → refresh greeting). The built-in **SystemBars** plugin handles CSS inset handling and light/dark bar style per theme. | `capacitor.config.json` → `plugins.SystemBars` |
+| **Theme icons** | A small custom plugin, `AppIcon`. The page calls `setIcon({icon: theme})` on launch and on every theme change (`syncIcon()`). On `onStop`, the plugin enables that theme's `activity-alias` and disables the rest with `DONT_KILL_APP`. | [`AppIconPlugin.java`](android/app/src/main/java/com/senuka/finance/AppIconPlugin.java), [`AndroidManifest.xml`](android/app/src/main/AndroidManifest.xml) |
 | **Android toolchain** | `compileSdk`/`targetSdk` 36, `minSdk` 24, AGP 8.13.0, Gradle 8.14.3, AndroidX SplashScreen 1.2.0 (launch color `#0E0B08`). | [`variables.gradle`](android/variables.gradle), [`build.gradle`](android/build.gradle) |
 | **CI / releases** | GitHub Actions: Node 22 + Temurin JDK 21. Builds a signed release APK when keystore secrets exist (debug APK otherwise), uploads it as an artifact, and publishes a GitHub Release on `v*` tags. | [`.github/workflows/android.yml`](.github/workflows/android.yml) |
 
@@ -148,11 +153,13 @@ finance-app/
 ├── android/                       # Capacitor Android project
 │   ├── app/build.gradle           # versionCode/Name from env, optional release signing
 │   ├── app/src/main/
-│   │   ├── AndroidManifest.xml    # backup rules + launcher activity-aliases (all one icon)
-│   │   ├── java/com/senuka/finance/LedgerActivity.java
-│   │   └── res/                   # launcher icon, splash, xml/backup_rules.xml …
+│   │   ├── AndroidManifest.xml    # backup rules + one launcher activity-alias per theme
+│   │   ├── java/com/senuka/finance/
+│   │   │   ├── LedgerActivity.java  # BridgeActivity, registers AppIconPlugin
+│   │   │   └── AppIconPlugin.java   # switches the launcher icon to the theme on app stop
+│   │   └── res/                   # 9 theme launcher icons, splash, xml/backup_rules.xml …
 │   └── variables.gradle           # SDK levels & AndroidX versions
-├── docs/assets/                   # README icon + animated showcases
+├── docs/assets/                   # README icons + animated showcases
 ├── .github/workflows/android.yml  # CI: build APK, release on v* tags
 ├── capacitor.config.json          # appId, appName, webDir, SystemBars, androidScheme
 ├── package.json                   # Capacitor 8 dependencies (Node ≥ 22)

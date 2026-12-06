@@ -1108,7 +1108,17 @@ function setTheme(t){
   const go = () => { applyTheme(t); markTheme(); };
   if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(go); else go();
   try { sysBars(barStyle()); } catch(e){}
+  syncIcon();
   toast(THEMES[t] + ' applied');
+}
+/* ---- launcher icon follows the theme: the native AppIcon plugin swaps it when the app goes to the background ---- */
+function syncIcon(){
+  try {
+    const C = window.Capacitor;
+    if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
+    const P = (C.Plugins && C.Plugins.AppIcon) || (C.registerPlugin ? C.registerPlugin('AppIcon') : null);
+    if (P && THEMES[state.theme]) P.setIcon({icon: state.theme}).catch(() => {});
+  } catch(e){}
 }
 function closeSheet(){
   document.querySelectorAll('.sheet').forEach(s => s.classList.remove('on'));
@@ -1581,7 +1591,7 @@ function finishWelcome(){
 })();
 
 document.addEventListener('focusout', () => { setTimeout(() => { $('phone').scrollTop = 0; $('phone').scrollLeft = 0; const w = $('welcome'); if (w) { w.scrollTop = 0; w.scrollLeft = 0; } }, 50); });
-load(); nativeRestore(); applyTheme(state.theme); greeting(); refreshAll(); renderStack(); showTab('home');
+load(); nativeRestore(); applyTheme(state.theme); syncIcon(); greeting(); refreshAll(); renderStack(); showTab('home');
 const SPLASH_HOLD = 2700, SPLASH_WIPE = 1300;
 $('phone').classList.add('intro');
 $('home').classList.add('pre');
