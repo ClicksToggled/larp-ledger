@@ -1,0 +1,2 @@
+# GitHub language stats: index.html is only the page markup; the app itself is the JavaScript, CSS and Java
+*.html linguist-detectable=false
