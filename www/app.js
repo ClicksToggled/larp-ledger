@@ -2,7 +2,7 @@ const $ = id => document.getElementById(id);
 const KEY = 'finance-tracker-v1';
 const CARD_H = 190, SPREAD_AT = 250, TIGHT = 40, OPEN = 110;
 
-let state = { theme: 'original', name: '', savings: 0, expenses: [], incomes: [], cards: [], salt: null, pinHash: null, sms: {on: false, card: 'auto', seen: [], balD: 0, v: 2} };
+let state = { theme: 'original', name: '', savings: 0, expenses: [], incomes: [], cards: [], salt: null, pinHash: null, sms: {on: false, card: 'auto', seen: [], balD: 0, v: 2}, subs: [] };
 let pinFirst = '', entered = '', flipped = false, curIdx = -1, tab = 'home', busy = false, locked = false, rmArmed = null;
 
 const BKEY = KEY + '-backup';
@@ -18,6 +18,7 @@ function clean(s){
     cards: (Array.isArray(s.cards) ? s.cards : []).filter(c => c && typeof c === 'object').map(c => ({net: str(c.net, 'Visa'), bank: str(c.bank, 'Card'), last: str(c.last, '0000'), em: str(c.em, 'Not set'), style: str(c.style, '')})),
     salt: str(s.salt, null), pinHash: str(s.pinHash, null),
     theme: THEMES[s.theme] ? s.theme : 'original', savedAt: num(s.savedAt),
+    subs: (Array.isArray(s.subs) ? s.subs : []).filter(x => x && typeof x === 'object').map(x => ({id: str(x.id, Math.random().toString(36).slice(2, 10)), n: str(x.n, 'Subscription'), a: Math.abs(num(x.a)), cyc: ['m', 'y', 'w'].includes(x.cyc) ? x.cyc : 'm', s: num(x.s), c: str(x.c, ''), rem: [-1, 0, 1, 3, 7].includes(num(x.rem)) ? num(x.rem) : 1})),
     sms: {on: !!(s.sms && s.sms.on === true), card: str(s.sms && s.sms.card, 'auto'), seen: (s.sms && Array.isArray(s.sms.seen) ? s.sms.seen : []).filter(x => typeof x === 'string').slice(-400), balD: num(s.sms && s.sms.balD), v: num(s.sms && s.sms.v)}
   };
 }
@@ -45,8 +46,10 @@ async function nativeRestore(){
     mirror();
   } catch(e){}
 }
-const blank = s => !s || (!s.name && !s.savings && !s.expenses.length && !s.incomes.length && !s.cards.length);
+const blank = s => !s || (!s.name && !s.savings && !s.expenses.length && !s.incomes.length && !s.cards.length && !(s.subs || []).length);
+let wiping = false;
 function save(){
+  if (wiping) return;
   try {
     const prev = localStorage.getItem(KEY), prevObj = readSlot(KEY);
     if (blank(state) && !blank(prevObj)) return;
@@ -90,14 +93,16 @@ function greeting(){
   $('greet').textContent = h < 5 ? 'Good evening' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
 }
 
-const setInd = p => { $('ind').style.transform = 'translate3d(' + (p * 140) + 'px,0,0)'; };
+const setInd = p => { $('ind').style.transform = 'translate3d(' + (p * 100) + '%,0,0)'; };
 function showTab(id){
   tab = id;
-  const ORDER = {home:0, cards:1, detail:2};
-  ['home','cards','detail'].forEach(s => { const el = $(s); el.classList.toggle('on', s === id); el.classList.toggle('left', ORDER[s] < ORDER[id]); });
+  const ORDER = {home:0, cards:1, detail:1.5, subs:2};
+  ['home','cards','detail','subs'].forEach(s => { const el = $(s); el.classList.toggle('on', s === id); el.classList.toggle('left', ORDER[s] < ORDER[id]); });
   $('n-home').classList.toggle('on', id === 'home');
-  $('n-cards').classList.toggle('on', id !== 'home');
-  setInd(id === 'home' ? 0 : 1);
+  $('n-cards').classList.toggle('on', id === 'cards' || id === 'detail');
+  $('n-subs').classList.toggle('on', id === 'subs');
+  setInd(id === 'home' ? 0 : id === 'subs' ? 2 : 1);
+  if (id === 'subs') renderSubs();
   $('phone').classList.toggle('nofade', id === 'detail');
   const nav = document.querySelector('.nav');
   nav.style.opacity = id === 'detail' ? '0' : '1';
@@ -174,8 +179,9 @@ function updateDots(){ document.querySelectorAll('#dots i').forEach((d, i) => d.
 
 function openSheet(w){
   closeSheet();
-  $({exp:'sh-exp', inc:'sh-inc', bal:'sh-bal', addcard:'sh-addcard', name:'sh-name', edit:'sh-edit', menu:'sh-menu', theme:'sh-theme', sms:'sh-sms'}[w]).classList.add('on');
+  $({exp:'sh-exp', inc:'sh-inc', bal:'sh-bal', addcard:'sh-addcard', name:'sh-name', edit:'sh-edit', menu:'sh-menu', theme:'sh-theme', sms:'sh-sms', sub:'sh-sub', clear:'sh-clear'}[w]).classList.add('on');
   if (w === 'sms') renderSms();
+  if (w === 'clear') { clearArmed = false; $('clear-btn').textContent = 'Clear everything'; $('clear-btn').classList.remove('armed'); }
   $('sbg').classList.add('on');
   $('phone').classList.add('sheeted');
   if (w === 'exp') renderExp();
@@ -328,9 +334,9 @@ function smsSync(){
 async function smsPermission(P){ try { const r = await P.checkPermissions(); return r && r.sms; } catch(e){ return 'denied'; } }
 async function renderSms(){
   const P = smsPlugin(), on = state.sms.on;
-  $('sms-cur').textContent = on ? 'On · HNB' : 'Off';
-  $('sms-btn').textContent = on ? 'Turn off HNB alerts' : 'Turn on HNB alerts';
-  $('sms-more').style.display = on ? '' : 'none';
+  $('sms-cur').textContent = on ? 'Updating automatically' : 'Off';
+  $('sms-sw').classList.toggle('on', on); $('sms-btn').setAttribute('aria-checked', on ? 'true' : 'false');
+  $('sms-more').style.display = P ? '' : 'none';
   const sel = $('sms-card');
   sel.innerHTML = '<option value="auto">Match by last four digits</option><option value="">No card</option>' + state.cards.map(c => `<option value="${esc(c.last)}">${esc(c.bank)} •••• ${esc(c.last)}</option>`).join('');
   sel.value = state.sms.card; if (sel.value !== state.sms.card) sel.value = 'auto';
@@ -344,16 +350,21 @@ const SMS_BLOCKED = 'Android is blocking SMS access for Larp Ledger. Open <b>App
 async function smsToggle(){
   const P = smsPlugin();
   if (!P) { toast('Bank SMS works in the Android app'); return; }
-  if (state.sms.on) { state.sms.on = false; save(); renderSms(); toast('HNB alerts off'); return; }
+  if (state.sms.on) { state.sms.on = false; save(); renderSms(); toast('Automatic updates off'); return; }
   let st = await smsPermission(P);
   if (st !== 'granted') { try { const r = await P.requestPermissions({permissions: ['sms']}); st = r && r.sms; } catch(e){ st = 'denied'; } }
   if (st !== 'granted') { $('sms-note').innerHTML = SMS_BLOCKED; return; }
-  state.sms.on = true; state.sms.v = 2; save(); renderSms(); toast('HNB alerts on');
+  state.sms.on = true; state.sms.v = 2; save(); renderSms(); toast('Automatic updates on');
   smsSync();
 }
 function smsSetCard(v){ state.sms.card = v; save(); }
 async function smsImport(){
   const P = smsPlugin(); if (!P) return;
+  if (await smsPermission(P) !== 'granted') {
+    let st = 'denied';
+    try { const r = await P.requestPermissions({permissions: ['sms']}); st = r && r.sms; } catch(e){}
+    if (st !== 'granted') { $('sms-note').innerHTML = SMS_BLOCKED; return; }
+  }
   try {
     const r = await P.inbox({days: 30});
     const st = smsApply((r && r.messages) || []);
@@ -384,9 +395,155 @@ function smsInit(){
   const P = smsPlugin(); if (!P) return;
   try { P.addListener('sms', () => smsSync()); } catch(e){}
   document.addEventListener('visibilitychange', () => { if (!document.hidden) smsSync(); });
-  $('sms-cur').textContent = state.sms.on ? 'On · HNB' : 'Off';
+  $('sms-cur').textContent = state.sms.on ? 'Updating automatically' : 'Off';
   smsBusy = smsBusy.then(() => smsRepair(P));
   smsSync();
+}
+/* ---- Subscriptions: folder tiles, next renewal, reminders ---- */
+const DAY = 864e5;
+const day0 = t => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+// the k-th renewal after the start date; a month or year keeps the start's day, clamped to short months (Jan 31 -> Feb 28)
+function subAt(sub, k){
+  const d = new Date(sub.s);
+  if (sub.cyc === 'w') return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7 * k).getTime();
+  const y = d.getFullYear(), m = d.getMonth() + (sub.cyc === 'y' ? 12 : 1) * k;
+  return new Date(y, m, Math.min(d.getDate(), new Date(y, m + 1, 0).getDate())).getTime();
+}
+// the next charge on or after today: the start date itself while it is still ahead, otherwise the next renewal after it
+function subNext(sub, from){
+  const t0 = day0(from || Date.now());
+  if (!sub.s) return t0;
+  if (day0(sub.s) > t0) return day0(sub.s);
+  const per = sub.cyc === 'w' ? 7 : sub.cyc === 'y' ? 366 : 31;   // never overshoots; the loop walks the rest
+  let k = Math.max(1, Math.floor((t0 - day0(sub.s)) / DAY / per) - 1);
+  while (subAt(sub, k) < t0 && k < 100000) k++;
+  return subAt(sub, k);
+}
+const subMonthly = s => s.cyc === 'y' ? s.a / 12 : s.cyc === 'w' ? s.a * 52 / 12 : s.a;
+const CYC = {m: 'mo', y: 'yr', w: 'wk'};
+const BRANDS = [[/spotify/i, '#1DB954', '#0E7A37'], [/netflix/i, '#E50914', '#7A0710'], [/youtube/i, '#FF2D2D', '#A3121B'], [/disney/i, '#1A49D6', '#0B246E'],
+  [/prime|amazon/i, '#1AA6E0', '#0A5C86'], [/apple|icloud/i, '#5E6A78', '#2B323B'], [/chatgpt|openai/i, '#10A37F', '#075E49'], [/claude|anthropic/i, '#C96F4A', '#7C3D24'],
+  [/google|gemini/i, '#4285F4', '#1E4FA8'], [/adobe/i, '#E0301E', '#86160C'], [/canva/i, '#00A8B5', '#4B2BB0'], [/xbox/i, '#16A016', '#0A560A'], [/playstation|psn/i, '#1650C4', '#0A2A6E'],
+  [/microsoft|office|365/i, '#D2531E', '#7E2A0B'], [/dialog|mobitel|hutch|airtel|slt/i, '#B3477C', '#5E1F42'], [/gym|fitness/i, '#E08A1E', '#874C07']];
+const SOFT = [['#B08A4A', '#6E5426'], ['#6F8C6A', '#3C5338'], ['#8C6A86', '#4E3549'], ['#5F7F94', '#2F4657'], ['#B4775A', '#6A3E2A'], ['#6E6B94', '#3A3858']];
+function subColor(sub){
+  const b = BRANDS.find(x => x[0].test(sub.n)); if (b) return [b[1], b[2]];
+  let h = 0; for (const ch of sub.n) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return SOFT[h % SOFT.length];
+}
+const inDays = n => n <= 0 ? 'today' : n === 1 ? 'tomorrow' : 'in ' + n + ' days';
+const shortDate = t => new Date(t).toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
+function renderSubs(){
+  const subs = (state.subs || []).map((s, i) => ({s, i, next: subNext(s)})).sort((a, b) => a.next - b.next);
+  const t0 = day0(Date.now());
+  $('folders').innerHTML = subs.map(({s, i, next}) => {
+    const n = Math.round((next - t0) / DAY), [c, d] = subColor(s), soon = n <= Math.max(1, s.rem);
+    return `<div class="folder${soon ? ' soon' : ''}" style="--fc:${c};--fd:${d}" onclick="openSub(${i})">
+      <div class="f-n">${esc(s.n)}</div>
+      <div class="f-a">${esc(money(s.a))} <small>/ ${CYC[s.cyc]}</small></div>
+      <div class="f-r"><span>${esc(shortDate(next))}</span><span class="f-d">${esc(inDays(n))}</span></div>
+    </div>`;
+  }).join('');
+  const has = subs.length > 0;
+  $('empty-subs').style.display = has ? 'none' : 'block';
+  $('subs-note').style.display = has ? '' : 'none';
+  const month = r2((state.subs || []).reduce((t, s) => t + subMonthly(s), 0));
+  $('sub-sum').innerHTML = has ? `<span><b>${esc(money(month))}</b> a month</span><span>${subs.length} ${subs.length === 1 ? 'subscription' : 'subscriptions'}</span>` : '';
+}
+// Home: what renews in the next 7 days
+function renderUpnext(){
+  const t0 = day0(Date.now());
+  const soon = (state.subs || []).map(s => ({s, next: subNext(s)})).filter(x => x.next - t0 <= 7 * DAY).sort((a, b) => a.next - b.next);
+  $('upnext').innerHTML = soon.length ? '<div class="tx">' + soon.map(({s, next}) => {
+    const [c] = subColor(s);
+    return `<div class="row" onclick="showTab('subs')"><span style="display:flex;align-items:center;min-width:0"><i class="dot" style="background:${c}"></i><span style="min-width:0"><b class="t1">${esc(s.n)}</b><small>Renews ${esc(inDays(Math.round((next - t0) / DAY)))} · ${esc(shortDate(next))}</small></span></span><span>${esc(money(s.a))}</span></div>`;
+  }).join('') + '</div>' : '';
+}
+let subEdit = -1, subDelArmed = false;
+const isoDay = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+function subForm(){
+  const v = $('sb-s').value, m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  return {n: $('sb-n').value.trim(), a: r2(parseFloat($('sb-a').value)), cyc: $('sb-cyc').value, s: m ? new Date(+m[1], +m[2] - 1, +m[3]).getTime() : 0, c: $('sb-c').value, rem: +$('sb-rem').value};
+}
+function subPreview(){
+  const f = subForm();
+  $('sb-next').textContent = f.s ? 'Next charge: ' + new Date(subNext(f)).toLocaleDateString(undefined, {weekday: 'short', month: 'long', day: 'numeric', year: 'numeric'}) + '.' : '';
+}
+function openSub(i){
+  const s = state.subs[i];
+  subEdit = s ? i : -1; subDelArmed = false;
+  $('sb-title').textContent = s ? 'Edit subscription' : 'Add subscription';
+  $('sb-n').value = s ? s.n : ''; $('sb-a').value = s ? s.a : '';
+  $('sb-cyc').value = s ? s.cyc : 'm';
+  $('sb-s').value = isoDay(s && s.s ? s.s : Date.now());
+  fillCardSelect($('sb-c')); $('sb-c').value = s ? s.c : ''; if ($('sb-c').value !== (s ? s.c : '')) $('sb-c').value = '';
+  $('sb-rem').value = String(s ? s.rem : 1);
+  $('sb-del').style.display = s ? '' : 'none'; $('sb-del').textContent = 'Delete subscription'; $('sb-del').classList.remove('armed');
+  openSheet('sub'); subPreview();
+}
+['sb-s', 'sb-cyc'].forEach(id => $(id).addEventListener('change', subPreview));
+async function saveSub(){
+  const f = subForm();
+  if (!f.n) { toast('Enter a name'); return; }
+  if (!okAmt(f.a)) { toast('Enter an amount'); return; }
+  if (!f.s) { toast('Pick a start date'); return; }
+  if (subEdit >= 0 && state.subs[subEdit]) Object.assign(state.subs[subEdit], f);
+  else state.subs.push(Object.assign({id: Math.random().toString(36).slice(2, 10)}, f));
+  save(); closeSheet(); renderSubs(); renderUpnext();
+  toast(subEdit >= 0 ? 'Subscription updated' : 'Subscription added');
+  if (f.rem >= 0) await remindersAsk();
+  syncReminders();
+}
+function deleteSub(){
+  if (subEdit < 0) return;
+  if (!subDelArmed) { subDelArmed = true; $('sb-del').textContent = 'Tap again to delete'; $('sb-del').classList.add('armed'); return; }
+  state.subs.splice(subEdit, 1); subEdit = -1;
+  save(); closeSheet(); renderSubs(); renderUpnext(); syncReminders(); toast('Subscription deleted');
+}
+/* Native reminders: the next few renewals of every subscription, at 9:00 on the chosen day. Scheduled ahead,
+   so reminders keep coming even if the app isn't opened for a while. */
+const remPlugin = () => { try { const C = window.Capacitor; if (!C || !C.isNativePlatform || !C.isNativePlatform()) return null; return (C.Plugins && C.Plugins.Reminders) || (C.registerPlugin ? C.registerPlugin('Reminders') : null); } catch(e){ return null; } };
+function reminderItems(now){
+  now = now || Date.now();
+  const items = [];
+  (state.subs || []).forEach(s => {
+    if (s.rem < 0 || !s.s) return;
+    let next = subNext(s, now);
+    for (let k = 0; k < 6 && items.length < 120; k++) {
+      const d = new Date(next), at = new Date(d.getFullYear(), d.getMonth(), d.getDate() - s.rem, 9, 0).getTime();
+      if (at > now) {
+        const card = s.c ? ' to •••• ' + s.c : '';
+        items.push({at, title: s.n + ' renews ' + (s.rem === 0 ? 'today' : s.rem === 1 ? 'tomorrow' : 'in ' + s.rem + ' days'),
+          body: money(s.a) + ' will be charged' + card + ' on ' + new Date(next).toLocaleDateString(undefined, {weekday: 'long', month: 'short', day: 'numeric'}) + '.'});
+      }
+      next = subNext(s, next + DAY);
+    }
+  });
+  return items.sort((a, b) => a.at - b.at).slice(0, 120);
+}
+function syncReminders(){ const P = remPlugin(); if (!P) return; try { P.set({items: reminderItems()}).catch(() => {}); } catch(e){} }
+async function remindersAsk(){
+  const P = remPlugin(); if (!P) return;
+  try {
+    let r = await P.status();
+    if (!r.granted) r = await P.ask();
+    if (!r.granted) toast('Allow notifications to get renewal reminders');
+  } catch(e){}
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { renderUpnext(); if (tab === 'subs') renderSubs(); } });
+/* ---- Clear everything: every copy of the data on this phone, then a fresh start ---- */
+let clearArmed = false;
+async function clearAll(){
+  if (!clearArmed) { clearArmed = true; $('clear-btn').textContent = 'Tap again to clear everything'; $('clear-btn').classList.add('armed'); return; }
+  wiping = true;
+  $('clear-btn').textContent = 'Clearing…';
+  const C = window.Capacitor, Pl = (C && C.Plugins) || {};
+  try { const R = remPlugin(); if (R) await R.set({items: []}); } catch(e){}
+  try { const S = smsPlugin(); if (S) { const r = await S.pending(); const ids = ((r && r.messages) || []).map(m => m.id); if (ids.length) await S.ack({ids}); } } catch(e){}
+  try { if (Pl.Preferences) await Pl.Preferences.remove({key: KEY}); } catch(e){}
+  try { if (Pl.AppIcon) await Pl.AppIcon.setIcon({icon: 'original'}); } catch(e){}
+  try { [KEY, BKEY, KEY + '-corrupt'].forEach(k => localStorage.removeItem(k)); } catch(e){}
+  location.hash = ''; location.reload();
 }
 /* ---- launcher icon follows the theme: the native AppIcon plugin swaps it when the app goes to the background ---- */
 function syncIcon(){
@@ -510,7 +667,7 @@ function refreshAll(){
   $('spent-l').textContent = 'Spent in ' + now.toLocaleDateString(undefined, {month: 'long'});
   const base = state.savings + spent;
   $('barfill').style.transform = 'scaleX(' + (base > 0 ? Math.min(1, spent / base) : 0) + ')';
-  renderRecent(); renderExp();
+  renderRecent(); renderExp(); renderUpnext();
 }
 function addCard(){
   const bank = $('c-bank').value.trim();
@@ -712,7 +869,7 @@ hero.addEventListener('pointercancel', heroRelease);
 function goBack(){
   if (sheetOpen()) { closeSheet(); return true; }
   if (tab === 'detail') { showTab('cards'); return true; }
-  if (tab === 'cards') { showTab('home'); return true; }
+  if (tab === 'cards' || tab === 'subs') { showTab('home'); return true; }
   return false;
 }
 try {
@@ -786,8 +943,8 @@ function finishWelcome(){
   let phase = 'idle', sx = 0, sy = 0, dx = 0, from = null, cur = null, nbName = null, nb = null, W = 0, raf = 0, samples = [], suppress = false;
   const welcomeOpen = () => { const w = $('welcome'); return !!w && w.style.display === 'block'; };
   document.addEventListener('click', e => { if (suppress) { e.stopPropagation(); e.preventDefault(); } }, true);
-  const POS = {home: 0, cards: 1};
-  const neighbour = d => from === 'home' ? (d < 0 ? 'cards' : null) : from === 'cards' ? (d > 0 ? 'home' : null) : (d ? 'cards' : null);
+  const POS = {home: 0, cards: 1, subs: 2};
+  const neighbour = d => from === 'home' ? (d < 0 ? 'cards' : null) : from === 'cards' ? (d > 0 ? 'home' : 'subs') : from === 'subs' ? (d > 0 ? 'cards' : null) : (d ? 'cards' : null);
   const setX = (el, x) => { el.style.transform = `translate3d(${x}px,0,0)`; };
 
   function gStart(x, y, target){
@@ -809,8 +966,8 @@ function finishWelcome(){
     if (nb) { setX(cur, dx); setX(nb, dx - d * W); }
     else setX(cur, dx * .18);                                   // nothing that way: gentle rubber band
     if (from in POS) {
-      const p = nb ? Math.min(1, Math.abs(dx) / W) : 0, to = 1 - POS[from];
-      ind.style.transform = 'translate3d(' + ((POS[from] + (to - POS[from]) * p) * 140) + 'px,0,0)';
+      const p = nb ? Math.min(1, Math.abs(dx) / W) : 0, to = nbName in POS ? POS[nbName] : POS[from];
+      ind.style.transform = 'translate3d(' + ((POS[from] + (to - POS[from]) * p) * 100) + '%,0,0)';
     }
   }
   function gMove(x, y){
@@ -845,7 +1002,7 @@ function finishWelcome(){
     if (nb) nb.style.transition = tr;
     if (commit) { setX(cur, d * W); setX(nb, 0); }
     else { setX(cur, 0); if (nb) setX(nb, -d * W); }
-    if (from in POS) ind.style.transform = 'translate3d(' + ((commit ? 1 - POS[from] : POS[from]) * 140) + 'px,0,0)';
+    if (from in POS) ind.style.transform = 'translate3d(' + ((commit && nbName in POS ? POS[nbName] : POS[from]) * 100) + '%,0,0)';
     const c = cur, n = nb, target = commit ? nbName : from;
     setTimeout(() => {
       [c, n].forEach(el => { if (el) { el.style.transition = 'none'; el.style.transform = ''; } });
@@ -870,7 +1027,7 @@ function finishWelcome(){
 
 document.addEventListener('focusout', () => { setTimeout(() => { $('phone').scrollTop = 0; $('phone').scrollLeft = 0; const w = $('welcome'); if (w) { w.scrollTop = 0; w.scrollLeft = 0; } }, 50); });
 load(); const restoring = nativeRestore(); applyTheme(state.theme); syncIcon(); greeting(); refreshAll(); renderStack(); showTab('home');
-restoring.then(reloading => { if (!reloading) smsInit(); });   // never apply SMS to a state that is about to be replaced
+restoring.then(reloading => { if (!reloading) { smsInit(); syncReminders(); } });   // never apply SMS to a state that is about to be replaced
 const SPLASH_HOLD = 2700, SPLASH_WIPE = 1300;
 $('phone').classList.add('intro');
 $('home').classList.add('pre');
