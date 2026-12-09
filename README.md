@@ -69,7 +69,7 @@ The whole UI is three plain files in [`www/`](www): `index.html` (markup), `styl
 | **Bottom sheets** | Expenses (list + add form with a card picker), Add income, Edit activity, Your name, Options, Color palette, Update balance, Add card. **Swipe a sheet left or right** to dismiss it (past 28% of the width, or a quick flick). The sheet follows your finger and slides out. You can also drag the grab bar or title **down more than 120 px**, or tap the dimmed backdrop. Vertical scrolling and drags that start in a text field are left alone. |
 | **Edit activity** | Change the amount, note/source and card. Saving or deleting recalculates the savings balance. **Delete** turns red with *"Tap again to delete"* and disarms after 3 s. |
 | **Options → Color palette** | A 2-column grid of the 9 themes with previews and swatches. The switch uses the View Transitions API when available, and the system-bar style follows (dark bars for *Forest Glow* and *Burgundy Shades*). The **app icon follows the theme**: once you leave the app, the home-screen icon changes to that theme's icon (Android only). |
-| **Options → Bank SMS** | Turn on **HNB alerts** to add bank transactions automatically, with one Android permission prompt. Card purchases, online payments and ATM withdrawals become expenses, and money credited becomes income; the savings balance updates. You pick which wallet card purchases are linked to, by default the one whose last four digits match the account. **Add alerts from the last 30 days** imports alerts already in your inbox once. Alerts that were already added are skipped. |
+| **Options → Bank SMS** | Turn on **HNB alerts** to add bank transactions automatically, with one Android permission prompt. Card purchases, online payments and ATM withdrawals become expenses, and money credited becomes income. The savings balance is set to the balance HNB reports in its newest alert, so it matches your account. You pick which wallet card purchases are linked to, by default the one whose last four digits match the account. **Add alerts from the last 30 days** imports alerts already in your inbox; older alerts are listed but don't move the balance, since the bank's balance already includes them. Alerts that were already added are skipped, and a card alert and an account alert for the same payment count once. |
 | **Cards wallet** | Cards stack 40 px apart and **spread to 110 px as you scroll**. Drag the front card **down** to send it to the back, or drag a back card **up** to bring it forward. Tap a card to open its detail screen. |
 | **Navigation** | Floating pill nav (Home / Cards) with a sliding indicator on a springy `cubic-bezier(.34,1.4,.64,1)` curve. **Swipe horizontally** to switch tabs. Both screens move 1:1 with your finger, side by side, and the nav indicator follows. Release past 30% of the width, or flick, to commit. The settle animation's speed matches your flick. At an edge the screen rubber-bands. A card's detail screen swipes back to Cards. The Android **back button** closes a sheet, then goes Detail → Cards → Home, then exits. |
 
@@ -95,14 +95,14 @@ The whole UI is three plain files in [`www/`](www): `index.html` (markup), `styl
   | Burgundy Shades (dark) | ![](https://img.shields.io/badge/-%232B0014-2B0014?style=flat-square) | ![](https://img.shields.io/badge/-%23E8A3B6-E8A3B6?style=flat-square) | ![](https://img.shields.io/badge/-%23F2D5DE-F2D5DE?style=flat-square) |
 
   An inline script in `<head>` applies the saved theme **before first paint**, so the screen never flashes the default palette.
-- **Bank SMS (HNB).** Transaction alerts from the sender `HNB` are read on the phone, even while the app is closed, and added the next time the app opens (or at once if it is open). Each SMS is remembered by a hash, so nothing is counted twice. The SMS are read only on the phone and never sent anywhere; balance-limit notices, OTPs and foreign-currency alerts are ignored.
+- **Bank SMS (HNB).** Transaction alerts from the sender `HNB` are read on the phone, even while the app is closed, and added the next time the app opens (or at once if it is open). Each SMS is remembered by a hash, so nothing is counted twice. The SMS are read only on the phone and never sent anywhere; OTPs and foreign-currency alerts are ignored. Dates come from the alert, checked against when the SMS arrived.
 
   | Alert | Becomes |
   |---|---|
   | `HNB SMS ALERT:PURCHASE / INTERNET / ATM … Location:… Amount(Approx.):… LKR … Date:… Time:…` | Expense named after the merchant (`ATM · …` for ATM), dated from the alert |
   | `LKR … credited to Ac No:… on dd/mm/yy hh:mm:ss Reason:…` | Income (`ECOM REV` → *Online refund*, `SALARY` → *Salary*, `CEFT` → *Bank transfer*) |
   | `LKR … debited from Ac No:…` | Expense |
-  | `Your Balance in Ac No … has exceeded …` | Ignored |
+  | `Your Balance in Ac No … Balance as at … is LKR …` | Updates the balance only |
 
 - **Data that doesn't disappear** (details under [Architecture](#-architecture--tech-stack)):
   - Every save is validated.

@@ -81,7 +81,7 @@
       <div class="label">Savings balance</div>
       <div class="big" id="bal"><span class="cur">LKR</span> 0.00</div>
       <div class="bar"><i id="barfill"></i></div>
-      <div class="meta"><span>Spent this month</span><span id="spent">LKR 0.00</span></div>
+      <div class="meta"><span id="spent-l">Spent this month</span><span id="spent">LKR 0.00</span></div>
       <div class="actions">
         <button class="light" onclick="openSheet('inc')">Income</button>
         <button class="dark" onclick="openSheet('exp')">Expense</button>
@@ -245,13 +245,13 @@
   <div class="sheet auto" id="sh-sms">
     <div class="grab"></div>
     <h2>Bank SMS</h2>
-    <div class="note" style="margin-top:0">HNB card purchases, online payments, ATM withdrawals and money received are added as the alert arrives, and your balance updates. Messages are read on this phone only.</div>
+    <div class="note" style="margin-top:0">HNB card purchases, online payments, ATM withdrawals and money received are added as the alert arrives. Your savings balance is set to the balance HNB reports in its latest alert. Messages are read on this phone only.</div>
     <button class="submit" id="sms-btn" style="margin-top:16px" onclick="smsToggle()">Turn on HNB alerts</button>
     <div id="sms-more" style="display:none">
       <div class="fl">Card for HNB purchases</div>
       <select id="sms-card" onchange="smsSetCard(this.value)"></select>
       <button class="submit sms-alt" onclick="smsImport()">Add alerts from the last 30 days</button>
-      <div class="note">Use this once, for alerts you haven't added by hand. Alerts that were already added are skipped.</div>
+      <div class="note">Adds alerts you haven't added by hand; alerts already added are skipped. Your balance is taken from the latest alert, so older alerts don't change it.</div>
     </div>
     <div class="note" id="sms-note"></div>
   </div>

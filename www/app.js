@@ -2,7 +2,7 @@ const $ = id => document.getElementById(id);
 const KEY = 'finance-tracker-v1';
 const CARD_H = 190, SPREAD_AT = 250, TIGHT = 40, OPEN = 110;
 
-let state = { theme: 'original', name: '', savings: 0, expenses: [], incomes: [], cards: [], salt: null, pinHash: null, sms: {on: false, card: 'auto', seen: []} };
+let state = { theme: 'original', name: '', savings: 0, expenses: [], incomes: [], cards: [], salt: null, pinHash: null, sms: {on: false, card: 'auto', seen: [], balD: 0, v: 2} };
 let pinFirst = '', entered = '', flipped = false, curIdx = -1, tab = 'home', busy = false, locked = false, rmArmed = null;
 
 const BKEY = KEY + '-backup';
@@ -10,7 +10,7 @@ function clean(s){
   if (!s || typeof s !== 'object' || Array.isArray(s)) return null;
   const num = v => (typeof v === 'number' && isFinite(v)) ? v : (isFinite(parseFloat(v)) ? parseFloat(v) : 0);
   const str = (v, d) => typeof v === 'string' ? v : d;
-  const ent = (x, d) => (x && typeof x === 'object') ? {t: str(x.t, d), a: Math.abs(num(x.a)), c: str(x.c, ''), d: num(x.d)} : null;
+  const ent = (x, d) => (x && typeof x === 'object') ? Object.assign({t: str(x.t, d), a: Math.abs(num(x.a)), c: str(x.c, ''), d: num(x.d)}, typeof x.sid === 'string' ? {sid: x.sid, src: str(x.src, '')} : {}) : null;
   return {
     name: str(s.name, ''), savings: num(s.savings),
     expenses: (Array.isArray(s.expenses) ? s.expenses : []).map(x => ent(x, 'Expense')).filter(Boolean),
@@ -18,7 +18,7 @@ function clean(s){
     cards: (Array.isArray(s.cards) ? s.cards : []).filter(c => c && typeof c === 'object').map(c => ({net: str(c.net, 'Visa'), bank: str(c.bank, 'Card'), last: str(c.last, '0000'), em: str(c.em, 'Not set'), style: str(c.style, '')})),
     salt: str(s.salt, null), pinHash: str(s.pinHash, null),
     theme: THEMES[s.theme] ? s.theme : 'original', savedAt: num(s.savedAt),
-    sms: {on: !!(s.sms && s.sms.on === true), card: str(s.sms && s.sms.card, 'auto'), seen: (s.sms && Array.isArray(s.sms.seen) ? s.sms.seen : []).filter(x => typeof x === 'string').slice(-400)}
+    sms: {on: !!(s.sms && s.sms.on === true), card: str(s.sms && s.sms.card, 'auto'), seen: (s.sms && Array.isArray(s.sms.seen) ? s.sms.seen : []).filter(x => typeof x === 'string').slice(-400), balD: num(s.sms && s.sms.balD), v: num(s.sms && s.sms.v)}
   };
 }
 function readSlot(k){ try { return clean(JSON.parse(localStorage.getItem(k))); } catch(e){ return null; } }
@@ -202,17 +202,24 @@ function setTheme(t){
   syncIcon();
   toast(THEMES[t] + ' applied');
 }
-/* ---- HNB SMS alerts -> transactions. parseHNB(body, ts) -> {k:'out'|'in', a, t, d, acct} or null ---- */
+/* ---- HNB SMS alerts -> transactions. parseHNB(body, ts) -> {k:'out'|'in'|'bal', a, t, d, acct, bal, src} or null.
+   bal is the account balance HNB reports in the alert (null if none). ts is when the phone received it. ---- */
 function parseHNB(body, ts){
   const s = String(body || '').replace(/\s+/g, ' ').trim();
   const num = v => parseFloat(String(v).replace(/,/g, ''));
-  const when = (dd, mm, yy, h, mi, sec) => {
-    const d = new Date(2000 + +yy, +mm - 1, +dd, +(h || 0), +(mi || 0), +(sec || 0)).getTime();
-    return isFinite(d) && +mm >= 1 && +mm <= 12 && +dd >= 1 && +dd <= 31 ? d : (ts || Date.now());
+  const money2 = v => { const n = num(v); return isFinite(n) ? Math.round(n * 100) / 100 : null; };
+  // Dates are dd.mm.yy. If the phone's receive time is known, the reading closest to it wins (yy.mm.dd is tried too),
+  // and a date more than a week away from it is not trusted.
+  const when = (x, y, z, h, mi, sec) => {
+    const mk = (dd, mm, yy) => (+mm >= 1 && +mm <= 12 && +dd >= 1 && +dd <= 31) ? new Date(2000 + +yy, +mm - 1, +dd, +(h || 0), +(mi || 0), +(sec || 0)).getTime() : NaN;
+    const c = [mk(x, y, z), mk(z, y, x)].filter(isFinite);
+    if (!ts) return c.length ? c[0] : Date.now();
+    c.sort((p, q) => Math.abs(p - ts) - Math.abs(q - ts));
+    return c.length && Math.abs(c[0] - ts) < 7 * 864e5 ? c[0] : ts;
   };
   const tidy = t => t.replace(/\s*,\s*[A-Z]{2}$/, '').replace(/\s+/g, ' ').trim();
   // Card / account debit alerts:
-  // "HNB SMS ALERT:INTERNET, Account:0020***2146,Location:PickMe Ride, LK,Amount(Approx.):1502.26 LKR,Av.Bal:...,Date:21.11.26,Time:21:43, ..."
+  // "HNB SMS ALERT:INTERNET, Account:0020***2146,Location:PickMe Ride, LK,Amount(Approx.):1502.26 LKR,Av.Bal:381014.79 LKR,Date:21.11.26,Time:21:43, ..."
   let m = s.match(/^HNB SMS ALERT\s*:\s*([A-Z][A-Z ]*?)\s*,(.*?)Location\s*:\s*(.*?)\s*,\s*Amount(?:\s*\(Approx\.?\))?\s*:\s*([\d,]+(?:\.\d+)?)\s*([A-Z]{3})\b(.*)$/i);
   if (m) {
     const type = m[1].toUpperCase(), cur = m[5].toUpperCase(), a = num(m[4]);
@@ -220,10 +227,11 @@ function parseHNB(body, ts){
     const acct = (m[2].match(/(\d{4})\s*,?\s*$/) || [])[1] || '';
     const dt = m[6].match(/Date\s*:\s*(\d{1,2})\.(\d{1,2})\.(\d{2})\s*,?\s*Time\s*:\s*(\d{1,2}):(\d{2})/i);
     const d = dt ? when(dt[1], dt[2], dt[3], dt[4], dt[5]) : (ts || Date.now());
+    const bm = m[6].match(/Av\.?\s*Bal\s*:\s*(-?[\d,]+(?:\.\d+)?)\s*LKR/i);
     const place = tidy(m[3]) || 'HNB';
     const refund = /REV|REFUND|CREDIT/.test(type);
     const t = type === 'ATM' ? 'ATM · ' + place : place;
-    return {k: refund ? 'in' : 'out', a: Math.round(a * 100) / 100, t: refund ? 'Refund · ' + place : t, d, acct};
+    return {k: refund ? 'in' : 'out', a: Math.round(a * 100) / 100, t: refund ? 'Refund · ' + place : t, d, acct, bal: bm ? money2(bm[1]) : null, src: 'card'};
   }
   // Account credits / debits:
   // "LKR 2,461.60 credited to Ac No:00202XXXXX46 on 21/11/26 07:36:46 Reason:ECOM REV/521594/ID:113007 Bal:LKR 383,225.27 ..."
@@ -236,9 +244,16 @@ function parseHNB(body, ts){
     const base = reason.split('/')[0].trim().toUpperCase();
     const NAMES = {'ECOM REV': 'Online refund', 'SALARY': 'Salary', 'SAL': 'Salary', 'CEFT': 'Bank transfer', 'SLIPS': 'Bank transfer', 'INT': 'Interest', 'INTEREST': 'Interest'};
     const t = NAMES[base] || (base ? reason.split('/')[0].trim() : (credit ? 'HNB credit' : 'HNB debit'));
-    return {k: credit ? 'in' : 'out', a: Math.round(a * 100) / 100, t, d: when(m[4], m[5], m[6], m[7], m[8], m[9]), acct: (m[3].match(/(\d+)$/) || [])[1] || ''};
+    const bm = s.match(/Bal\s*:\s*LKR\s*(-?[\d,]+(?:\.\d+)?)/i);
+    return {k: credit ? 'in' : 'out', a: Math.round(a * 100) / 100, t, d: when(m[4], m[5], m[6], m[7], m[8], m[9]), acct: (m[3].match(/(\d+)$/) || [])[1] || '', bal: bm ? money2(bm[1]) : null, src: 'acct'};
   }
-  return null;   // balance alerts, OTPs, promotions: not transactions
+  // Balance notices: "Your Balance in Ac No 00202XXXXX46 has exceeded ... Balance as at 22/11/26 07:15:15 is LKR 381,014.79."
+  m = s.match(/Balance as at\s*(\d{1,2})\/(\d{1,2})\/(\d{2})\s*(?:(\d{1,2}):(\d{2})(?::(\d{2}))?)?\s*is\s*LKR\s*(-?[\d,]+(?:\.\d+)?)/i);
+  if (m && /^Your Balance/i.test(s)) {
+    const bal = money2(m[7]);
+    return bal == null ? null : {k: 'bal', a: 0, t: '', d: when(m[1], m[2], m[3], m[4], m[5], m[6]), acct: '', bal, src: 'bal'};
+  }
+  return null;   // OTPs, promotions: not transactions
 }
 /* ---- Bank SMS: the SmsBank plugin queues HNB alerts natively; they become transactions here ---- */
 const smsPlugin = () => { try { const C = window.Capacitor; if (!C || !C.isNativePlatform || !C.isNativePlatform()) return null; return (C.Plugins && C.Plugins.SmsBank) || (C.registerPlugin ? C.registerPlugin('SmsBank') : null); } catch(e){ return null; } };
@@ -247,24 +262,52 @@ function smsCardFor(acct){
   if (c === 'auto') return (state.cards.find(k => acct && k.last.endsWith(acct.slice(-4))) || {}).last || '';
   return state.cards.some(k => k.last === c) ? c : '';
 }
+/* Adds the alerts not seen before, oldest first. The savings balance follows the bank: the newest alert that reports a
+   balance sets it. An older alert (a 30-day import) never moves it, because the bank's balance already includes it.
+   Only an alert with no balance in it, newer than the last balance taken, adds or subtracts its amount. */
 function smsApply(list){
-  let added = 0, seen = false;
-  const known = new Set(state.sms.seen);
-  [...(list || [])].sort((a, b) => (a.ts || 0) - (b.ts || 0)).forEach(m => {
-    if (!m || !m.id || known.has(m.id)) return;
-    known.add(m.id); state.sms.seen.push(m.id); seen = true;
+  const st = {added: 0, out: 0, outSum: 0, inc: 0, incSum: 0, bal: null, balD: 0};
+  let changed = false;
+  const known = new Set(state.sms.seen), items = [];
+  (list || []).forEach(m => {
+    if (!m || !m.id) return;
+    const fresh = !known.has(m.id);
+    if (fresh) { known.add(m.id); state.sms.seen.push(m.id); changed = true; }
     const p = parseHNB(m.body, m.ts);
-    if (!p || !okAmt(p.a)) return;
-    if (p.k === 'out') { state.expenses.push({t: p.t, a: p.a, c: smsCardFor(p.acct), d: p.d}); state.savings = r2(state.savings - p.a); }
-    else { (state.incomes = state.incomes || []).push({t: p.t, a: p.a, d: p.d}); state.savings = r2(state.savings + p.a); }
-    added++;
+    if (p) items.push({p, fresh, id: m.id});
   });
-  if (!seen) return 0;
+  items.sort((x, y) => x.p.d - y.p.d);
+  items.forEach(({p, fresh, id}) => {
+    if (fresh && p.k !== 'bal' && okAmt(p.a)) {
+      const arr = p.k === 'out' ? state.expenses : (state.incomes = state.incomes || []);
+      // HNB can send a card alert and an account alert for the same payment: count it once
+      const twin = arr.some(e => e.sid && e.src && e.src !== p.src && Math.abs(e.a - p.a) < 0.005 && Math.abs((e.d || 0) - p.d) <= 15 * 60e3);
+      if (!twin) {
+        const e = {t: p.t, a: p.a, d: p.d, sid: id, src: p.src};
+        if (p.k === 'out') { e.c = smsCardFor(p.acct); st.out++; st.outSum = r2(st.outSum + p.a); } else { st.inc++; st.incSum = r2(st.incSum + p.a); }
+        arr.push(e); st.added++; changed = true;
+        if (p.bal == null && p.d > (state.sms.balD || 0)) state.savings = r2(state.savings + (p.k === 'out' ? -p.a : p.a));
+      }
+    }
+    if (p.bal != null && p.d >= (state.sms.balD || 0)) {
+      if (state.savings !== p.bal || state.sms.balD !== p.d) changed = true;
+      state.savings = r2(p.bal); state.sms.balD = p.d; st.bal = p.bal; st.balD = p.d;
+    }
+  });
+  if (!changed) return st;
   state.sms.seen = state.sms.seen.slice(-400);
-  if (added) { state.expenses.sort((a, b) => (b.d || 0) - (a.d || 0)); state.incomes.sort((a, b) => (b.d || 0) - (a.d || 0)); }
-  save();
-  if (added) { refreshAll(); toast(added === 1 ? 'Added 1 HNB transaction' : 'Added ' + added + ' HNB transactions'); }
-  return added;
+  if (st.added) { state.expenses.sort((a, b) => (b.d || 0) - (a.d || 0)); state.incomes.sort((a, b) => (b.d || 0) - (a.d || 0)); }
+  save(); refreshAll();
+  return st;
+}
+const smsWhen = d => new Date(d).toLocaleString(undefined, {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'});
+function smsSummary(st){
+  const parts = [];
+  if (st.out) parts.push(st.out + (st.out === 1 ? ' expense' : ' expenses') + ' (' + money(st.outSum) + ')');
+  if (st.inc) parts.push(st.inc + (st.inc === 1 ? ' income' : ' incomes') + ' (' + money(st.incSum) + ')');
+  let h = parts.length ? 'Added ' + parts.join(' and ') + '.' : 'No new HNB transactions.';
+  if (st.bal != null) h += ' Balance set to <b>' + esc(money(st.bal)) + '</b>, from HNB’s alert of ' + esc(smsWhen(st.balD)) + '.';
+  return h;
 }
 let smsBusy = Promise.resolve();
 function smsSync(){
@@ -273,7 +316,11 @@ function smsSync(){
     try {
       const r = await P.pending(), list = (r && r.messages) || [];
       if (!list.length) return;
-      if (state.sms.on) smsApply(list);
+      if (state.sms.on) {
+        const st = smsApply(list);
+        if (st.added) toast(st.added === 1 ? 'Added 1 HNB transaction' : 'Added ' + st.added + ' HNB transactions');
+        else if (st.bal != null) toast('Balance updated from HNB');
+      }
       await P.ack({ids: list.map(m => m.id)});    // when Bank SMS is off, queued alerts are dropped
     } catch(e){}
   });
@@ -290,6 +337,7 @@ async function renderSms(){
   let note = '';
   if (!P) note = 'Bank SMS works in the Android app.';
   else if (on && await smsPermission(P) !== 'granted') note = SMS_BLOCKED;
+  else if (on && state.sms.balD) note = 'Balance last taken from HNB’s alert of ' + esc(smsWhen(state.sms.balD)) + '.';
   $('sms-note').innerHTML = note;
 }
 const SMS_BLOCKED = 'Android is blocking SMS access for Larp Ledger. Open <b>App info</b>, tap <b>⋮</b> → <b>Allow restricted settings</b> if you see it, then <b>Permissions</b> → <b>SMS</b> → <b>Allow</b>.<button class="submit sms-alt" onclick="smsPlugin().openSettings()">Open App info</button>';
@@ -300,7 +348,7 @@ async function smsToggle(){
   let st = await smsPermission(P);
   if (st !== 'granted') { try { const r = await P.requestPermissions({permissions: ['sms']}); st = r && r.sms; } catch(e){ st = 'denied'; } }
   if (st !== 'granted') { $('sms-note').innerHTML = SMS_BLOCKED; return; }
-  state.sms.on = true; save(); renderSms(); toast('HNB alerts on');
+  state.sms.on = true; state.sms.v = 2; save(); renderSms(); toast('HNB alerts on');
   smsSync();
 }
 function smsSetCard(v){ state.sms.card = v; save(); }
@@ -308,15 +356,36 @@ async function smsImport(){
   const P = smsPlugin(); if (!P) return;
   try {
     const r = await P.inbox({days: 30});
-    const n = smsApply((r && r.messages) || []);
-    if (!n) toast('No new HNB transactions');
+    const st = smsApply((r && r.messages) || []);
+    $('sms-note').innerHTML = smsSummary(st);
+    toast(st.added ? (st.added === 1 ? 'Added 1 HNB transaction' : 'Added ' + st.added + ' HNB transactions') : 'No new HNB transactions');
   } catch(e){ $('sms-note').innerHTML = SMS_BLOCKED; }
+}
+/* v1.5-beta subtracted every imported alert from a balance that already included it, and could misread dates.
+   Once, on update: re-date the transactions it added and take the balance from the newest HNB alert in the inbox. */
+async function smsRepair(P){
+  if (!state.sms.on || state.sms.v >= 2) return;
+  try {
+    const r = await P.inbox({days: 45}), list = (r && r.messages) || [], seen = new Set(state.sms.seen);
+    list.forEach(m => {
+      if (!m || !seen.has(m.id)) return;
+      const old = parseHNB(m.body, 0), p = parseHNB(m.body, m.ts);
+      if (!old || !p || p.k === 'bal') return;
+      const e = (p.k === 'out' ? state.expenses : state.incomes).find(x => !x.sid && x.t === old.t && Math.abs(x.a - old.a) < 0.005 && x.d === old.d);
+      if (e) { e.d = p.d; e.sid = m.id; e.src = p.src; }
+    });
+    state.sms.v = 2; state.sms.balD = 0;
+    const st = smsApply(list.filter(m => m && seen.has(m.id)));   // only alerts it already handled: nothing new is added here
+    save(); refreshAll();
+    if (st.bal != null) toast('Balance synced with HNB: ' + money(st.bal));
+  } catch(e){}
 }
 function smsInit(){
   const P = smsPlugin(); if (!P) return;
   try { P.addListener('sms', () => smsSync()); } catch(e){}
   document.addEventListener('visibilitychange', () => { if (!document.hidden) smsSync(); });
   $('sms-cur').textContent = state.sms.on ? 'On · HNB' : 'Off';
+  smsBusy = smsBusy.then(() => smsRepair(P));
   smsSync();
 }
 /* ---- launcher icon follows the theme: the native AppIcon plugin swaps it when the app goes to the background ---- */
@@ -438,6 +507,7 @@ function refreshAll(){
   const now = new Date();
   const spent = state.expenses.filter(e => { const d = new Date(e.d || 0); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); }).reduce((s, e) => s + e.a, 0);
   $('spent').textContent = money(spent);
+  $('spent-l').textContent = 'Spent in ' + now.toLocaleDateString(undefined, {month: 'long'});
   const base = state.savings + spent;
   $('barfill').style.transform = 'scaleX(' + (base > 0 ? Math.min(1, spent / base) : 0) + ')';
   renderRecent(); renderExp();
