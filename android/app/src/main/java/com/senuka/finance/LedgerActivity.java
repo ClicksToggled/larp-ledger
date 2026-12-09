@@ -7,6 +7,7 @@ public class LedgerActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(AppIconPlugin.class);
+        registerPlugin(SmsBankPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

@@ -177,6 +177,7 @@
     <h2>Options</h2>
     <button class="menu-item" onclick="openSheet('bal')"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v12H4z"/><path d="M4 7l3-3h10l3 3M16 13h2"/></svg></span><span>Update balance<small>Set your savings balance</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     <button class="menu-item" onclick="openSheet('theme')"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.7-.8 1.7-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="14.5" cy="7" r="1"/></svg></span><span>Color palette<small id="th-cur">Original</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button class="menu-item" onclick="openSheet('sms')"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg></span><span>Bank SMS<small id="sms-cur">Off</small></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
   </div>
 
   <div class="sheet auto" id="sh-theme">
@@ -239,6 +240,20 @@
       </button>
     </div>
     <div class="note">Changes the whole app, including the start-up animation.</div>
+  </div>
+
+  <div class="sheet auto" id="sh-sms">
+    <div class="grab"></div>
+    <h2>Bank SMS</h2>
+    <div class="note" style="margin-top:0">HNB card purchases, online payments, ATM withdrawals and money received are added as the alert arrives, and your balance updates. Messages are read on this phone only.</div>
+    <button class="submit" id="sms-btn" style="margin-top:16px" onclick="smsToggle()">Turn on HNB alerts</button>
+    <div id="sms-more" style="display:none">
+      <div class="fl">Card for HNB purchases</div>
+      <select id="sms-card" onchange="smsSetCard(this.value)"></select>
+      <button class="submit sms-alt" onclick="smsImport()">Add alerts from the last 30 days</button>
+      <div class="note">Use this once, for alerts you haven't added by hand. Alerts that were already added are skipped.</div>
+    </div>
+    <div class="note" id="sms-note"></div>
   </div>
 
   <div class="sheet" id="sh-bal">

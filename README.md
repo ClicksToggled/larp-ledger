@@ -69,6 +69,7 @@ The whole UI is three plain files in [`www/`](www): `index.html` (markup), `styl
 | **Bottom sheets** | Expenses (list + add form with a card picker), Add income, Edit activity, Your name, Options, Color palette, Update balance, Add card. **Swipe a sheet left or right** to dismiss it (past 28% of the width, or a quick flick). The sheet follows your finger and slides out. You can also drag the grab bar or title **down more than 120 px**, or tap the dimmed backdrop. Vertical scrolling and drags that start in a text field are left alone. |
 | **Edit activity** | Change the amount, note/source and card. Saving or deleting recalculates the savings balance. **Delete** turns red with *"Tap again to delete"* and disarms after 3 s. |
 | **Options → Color palette** | A 2-column grid of the 9 themes with previews and swatches. The switch uses the View Transitions API when available, and the system-bar style follows (dark bars for *Forest Glow* and *Burgundy Shades*). The **app icon follows the theme**: once you leave the app, the home-screen icon changes to that theme's icon (Android only). |
+| **Options → Bank SMS** | Turn on **HNB alerts** to add bank transactions automatically, with one Android permission prompt. Card purchases, online payments and ATM withdrawals become expenses, and money credited becomes income; the savings balance updates. You pick which wallet card purchases are linked to, by default the one whose last four digits match the account. **Add alerts from the last 30 days** imports alerts already in your inbox once. Alerts that were already added are skipped. |
 | **Cards wallet** | Cards stack 40 px apart and **spread to 110 px as you scroll**. Drag the front card **down** to send it to the back, or drag a back card **up** to bring it forward. Tap a card to open its detail screen. |
 | **Navigation** | Floating pill nav (Home / Cards) with a sliding indicator on a springy `cubic-bezier(.34,1.4,.64,1)` curve. **Swipe horizontally** to switch tabs. Both screens move 1:1 with your finger, side by side, and the nav indicator follows. Release past 30% of the width, or flick, to commit. The settle animation's speed matches your flick. At an edge the screen rubber-bands. A card's detail screen swipes back to Cards. The Android **back button** closes a sheet, then goes Detail → Cards → Home, then exits. |
 
@@ -94,6 +95,15 @@ The whole UI is three plain files in [`www/`](www): `index.html` (markup), `styl
   | Burgundy Shades (dark) | ![](https://img.shields.io/badge/-%232B0014-2B0014?style=flat-square) | ![](https://img.shields.io/badge/-%23E8A3B6-E8A3B6?style=flat-square) | ![](https://img.shields.io/badge/-%23F2D5DE-F2D5DE?style=flat-square) |
 
   An inline script in `<head>` applies the saved theme **before first paint**, so the screen never flashes the default palette.
+- **Bank SMS (HNB).** Transaction alerts from the sender `HNB` are read on the phone, even while the app is closed, and added the next time the app opens (or at once if it is open). Each SMS is remembered by a hash, so nothing is counted twice. The SMS are read only on the phone and never sent anywhere; balance-limit notices, OTPs and foreign-currency alerts are ignored.
+
+  | Alert | Becomes |
+  |---|---|
+  | `HNB SMS ALERT:PURCHASE / INTERNET / ATM … Location:… Amount(Approx.):… LKR … Date:… Time:…` | Expense named after the merchant (`ATM · …` for ATM), dated from the alert |
+  | `LKR … credited to Ac No:… on dd/mm/yy hh:mm:ss Reason:…` | Income (`ECOM REV` → *Online refund*, `SALARY` → *Salary*, `CEFT` → *Bank transfer*) |
+  | `LKR … debited from Ac No:…` | Expense |
+  | `Your Balance in Ac No … has exceeded …` | Ignored |
+
 - **Data that doesn't disappear** (details under [Architecture](#-architecture--tech-stack)):
   - Every save is validated.
   - The previous save is kept as a backup.
@@ -112,7 +122,7 @@ The whole UI is three plain files in [`www/`](www): `index.html` (markup), `styl
 | Layer | What's used | Where |
 |---|---|---|
 | **UI** | Semantic HTML + hand-written CSS (custom properties, layered-gradient "glass" surfaces, 3D transforms, CSS transitions) and the Web Animations API for the intro splash. No framework, no build step. | [`www/index.html`](www/index.html) |
-| **State management** | One in-memory `state` object (`name`, `savings`, `expenses[]`, `incomes[]`, `cards[]`, `salt`, `pinHash`, `theme`, `savedAt`). Every action mutates it, calls `save()`, then re-renders with `refreshAll()` / `renderStack()`. | `www/index.html` `<script>` |
+| **State management** | One in-memory `state` object (`name`, `savings`, `expenses[]`, `incomes[]`, `cards[]`, `salt`, `pinHash`, `theme`, `savedAt`, `sms` = Bank SMS on/off, linked card, processed SMS ids). Every action mutates it, calls `save()`, then re-renders with `refreshAll()` / `renderStack()`. | `www/index.html` `<script>` |
 | **Local storage (primary)** | `localStorage` key `finance-tracker-v1`, the previous save in `finance-tracker-v1-backup`, and unreadable data quarantined in `finance-tracker-v1-corrupt`. Every read goes through a `clean()` sanitizer. Calls `navigator.storage.persist()`. | `load()`, `save()`, `clean()` |
 | **Local storage (mirror)** | [`@capacitor/preferences`](https://capacitorjs.com/docs/apis/preferences) `^8.0.1` → Android SharedPreferences (`CapacitorStorage.xml`). On launch, a newer native copy (by `savedAt`) wins and the page reloads with it. | `mirror()`, `nativeRestore()` |
 | **Backup** | Android Auto Backup + device transfer, scoped to `CapacitorStorage.xml` only. | [`backup_rules.xml`](android/app/src/main/res/xml/backup_rules.xml), [`data_extraction_rules.xml`](android/app/src/main/res/xml/data_extraction_rules.xml) |
@@ -120,6 +130,7 @@ The whole UI is three plain files in [`www/`](www): `index.html` (markup), `styl
 | **Native shell** | Capacitor 8: `@capacitor/core` + `@capacitor/android` (locked at 8.6.3). `LedgerActivity extends BridgeActivity` and registers `AppIconPlugin`. It is launched through one `activity-alias` per theme. The default alias (Original) keeps the old `.MainActivity` name, so existing shortcuts keep working. App ID `com.senuka.finance`, served over `https://localhost`. | [`capacitor.config.json`](capacitor.config.json), [`android/`](android) |
 | **Key plugins** | [`@capacitor/app`](https://capacitorjs.com/docs/apis/app) `^8.0.0` (hardware back button, `pause` → save, `resume` → refresh greeting). The built-in **SystemBars** plugin handles CSS inset handling and light/dark bar style per theme. | `capacitor.config.json` → `plugins.SystemBars` |
 | **Theme icons** | A small custom plugin, `AppIcon`. The page calls `setIcon({icon: theme})` on launch and on every theme change (`syncIcon()`). On `onStop`, the plugin enables that theme's `activity-alias` and disables the rest with `DONT_KILL_APP`. | [`AppIconPlugin.java`](android/app/src/main/java/com/senuka/finance/AppIconPlugin.java), [`AndroidManifest.xml`](android/app/src/main/AndroidManifest.xml) |
+| **Bank SMS** | `SmsReceiver` listens for `SMS_RECEIVED` (`RECEIVE_SMS`) and queues bodies from `HNB`. `SmsBankPlugin` lets the page drain the queue (`pending` / `ack`), fires an `sms` event while the app is open, and reads recent inbox alerts (`READ_SMS`). `parseHNB()` in the page turns each body into a transaction. | [`SmsReceiver.java`](android/app/src/main/java/com/senuka/finance/SmsReceiver.java), [`SmsBankPlugin.java`](android/app/src/main/java/com/senuka/finance/SmsBankPlugin.java), `parseHNB()` / `smsApply()` |
 | **Android toolchain** | `compileSdk`/`targetSdk` 36, `minSdk` 24, AGP 8.13.0, Gradle 8.14.3, AndroidX SplashScreen 1.2.0 (launch color `#0E0B08`). | [`variables.gradle`](android/variables.gradle), [`build.gradle`](android/build.gradle) |
 | **CI / releases** | GitHub Actions: Node 22 + Temurin JDK 21. Builds a signed release APK when keystore secrets exist (debug APK otherwise), uploads it as an artifact, and publishes a GitHub Release on `v*` tags. | [`.github/workflows/android.yml`](.github/workflows/android.yml) |
 
@@ -155,10 +166,13 @@ finance-app/
 ├── android/                       # Capacitor Android project
 │   ├── app/build.gradle           # versionCode/Name from env, optional release signing
 │   ├── app/src/main/
-│   │   ├── AndroidManifest.xml    # backup rules + one launcher activity-alias per theme
+│   │   ├── AndroidManifest.xml    # backup rules, theme launcher aliases, SMS receiver + permissions
 │   │   ├── java/com/senuka/finance/
 │   │   │   ├── LedgerActivity.java  # BridgeActivity, registers AppIconPlugin
-│   │   │   └── AppIconPlugin.java   # switches the launcher icon to the theme on app stop
+│   │   │   ├── AppIconPlugin.java   # switches the launcher icon to the theme on app stop
+│   │   │   ├── SmsReceiver.java     # queues incoming SMS from HNB, even with the app closed
+│   │   │   ├── SmsStore.java        # the on-device queue (SharedPreferences)
+│   │   │   └── SmsBankPlugin.java   # queue, 30-day inbox import and SMS permission for the page
 │   │   └── res/                   # 9 theme launcher icons, splash, xml/backup_rules.xml …
 │   └── variables.gradle           # SDK levels & AndroidX versions
 ├── docs/assets/                   # README icons + animated showcases

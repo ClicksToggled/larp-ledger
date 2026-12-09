@@ -627,6 +627,10 @@ button{transition:transform .2s cubic-bezier(.2,.8,.2,1),background-color .25s e
 button:active,.dark:active,.submit:active,.w-continue:active{filter:none}
 .dark:active,.submit:active,.w-continue:active{opacity:.88}
 
+/* ---- bank sms ---- */
+.submit.sms-alt{margin-top:12px;background:none;color:var(--ink);border:1px solid var(--line);box-shadow:none}
+#sms-more .fl{margin-top:22px}
+
 /* ---- gestures: fluid tab swipe + swipe-to-close ---- */
 .sheet{touch-action:pan-y}
 .screen.peek:not(.on){visibility:visible;opacity:1;pointer-events:none}

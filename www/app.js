@@ -2,7 +2,7 @@ const $ = id => document.getElementById(id);
 const KEY = 'finance-tracker-v1';
 const CARD_H = 190, SPREAD_AT = 250, TIGHT = 40, OPEN = 110;
 
-let state = { theme: 'original', name: '', savings: 0, expenses: [], incomes: [], cards: [], salt: null, pinHash: null };
+let state = { theme: 'original', name: '', savings: 0, expenses: [], incomes: [], cards: [], salt: null, pinHash: null, sms: {on: false, card: 'auto', seen: []} };
 let pinFirst = '', entered = '', flipped = false, curIdx = -1, tab = 'home', busy = false, locked = false, rmArmed = null;
 
 const BKEY = KEY + '-backup';
@@ -17,7 +17,8 @@ function clean(s){
     incomes: (Array.isArray(s.incomes) ? s.incomes : []).map(x => ent(x, 'Income')).filter(Boolean).map(({c, ...r}) => r),
     cards: (Array.isArray(s.cards) ? s.cards : []).filter(c => c && typeof c === 'object').map(c => ({net: str(c.net, 'Visa'), bank: str(c.bank, 'Card'), last: str(c.last, '0000'), em: str(c.em, 'Not set'), style: str(c.style, '')})),
     salt: str(s.salt, null), pinHash: str(s.pinHash, null),
-    theme: THEMES[s.theme] ? s.theme : 'original', savedAt: num(s.savedAt)
+    theme: THEMES[s.theme] ? s.theme : 'original', savedAt: num(s.savedAt),
+    sms: {on: !!(s.sms && s.sms.on === true), card: str(s.sms && s.sms.card, 'auto'), seen: (s.sms && Array.isArray(s.sms.seen) ? s.sms.seen : []).filter(x => typeof x === 'string').slice(-400)}
   };
 }
 function readSlot(k){ try { return clean(JSON.parse(localStorage.getItem(k))); } catch(e){ return null; } }
@@ -39,7 +40,7 @@ async function nativeRestore(){
     const n = r && r.value ? clean(JSON.parse(r.value)) : null;
     if (n && !blank(n) && (n.savedAt || 0) > (state.savedAt || 0)) {
       localStorage.setItem(KEY, JSON.stringify(n));
-      location.reload(); return;
+      location.reload(); return true;
     }
     mirror();
   } catch(e){}
@@ -173,7 +174,8 @@ function updateDots(){ document.querySelectorAll('#dots i').forEach((d, i) => d.
 
 function openSheet(w){
   closeSheet();
-  $({exp:'sh-exp', inc:'sh-inc', bal:'sh-bal', addcard:'sh-addcard', name:'sh-name', edit:'sh-edit', menu:'sh-menu', theme:'sh-theme'}[w]).classList.add('on');
+  $({exp:'sh-exp', inc:'sh-inc', bal:'sh-bal', addcard:'sh-addcard', name:'sh-name', edit:'sh-edit', menu:'sh-menu', theme:'sh-theme', sms:'sh-sms'}[w]).classList.add('on');
+  if (w === 'sms') renderSms();
   $('sbg').classList.add('on');
   $('phone').classList.add('sheeted');
   if (w === 'exp') renderExp();
@@ -199,6 +201,123 @@ function setTheme(t){
   try { sysBars(barStyle()); } catch(e){}
   syncIcon();
   toast(THEMES[t] + ' applied');
+}
+/* ---- HNB SMS alerts -> transactions. parseHNB(body, ts) -> {k:'out'|'in', a, t, d, acct} or null ---- */
+function parseHNB(body, ts){
+  const s = String(body || '').replace(/\s+/g, ' ').trim();
+  const num = v => parseFloat(String(v).replace(/,/g, ''));
+  const when = (dd, mm, yy, h, mi, sec) => {
+    const d = new Date(2000 + +yy, +mm - 1, +dd, +(h || 0), +(mi || 0), +(sec || 0)).getTime();
+    return isFinite(d) && +mm >= 1 && +mm <= 12 && +dd >= 1 && +dd <= 31 ? d : (ts || Date.now());
+  };
+  const tidy = t => t.replace(/\s*,\s*[A-Z]{2}$/, '').replace(/\s+/g, ' ').trim();
+  // Card / account debit alerts:
+  // "HNB SMS ALERT:INTERNET, Account:0020***2146,Location:PickMe Ride, LK,Amount(Approx.):1502.26 LKR,Av.Bal:...,Date:21.11.26,Time:21:43, ..."
+  let m = s.match(/^HNB SMS ALERT\s*:\s*([A-Z][A-Z ]*?)\s*,(.*?)Location\s*:\s*(.*?)\s*,\s*Amount(?:\s*\(Approx\.?\))?\s*:\s*([\d,]+(?:\.\d+)?)\s*([A-Z]{3})\b(.*)$/i);
+  if (m) {
+    const type = m[1].toUpperCase(), cur = m[5].toUpperCase(), a = num(m[4]);
+    if (cur !== 'LKR' || !(a > 0)) return null;
+    const acct = (m[2].match(/(\d{4})\s*,?\s*$/) || [])[1] || '';
+    const dt = m[6].match(/Date\s*:\s*(\d{1,2})\.(\d{1,2})\.(\d{2})\s*,?\s*Time\s*:\s*(\d{1,2}):(\d{2})/i);
+    const d = dt ? when(dt[1], dt[2], dt[3], dt[4], dt[5]) : (ts || Date.now());
+    const place = tidy(m[3]) || 'HNB';
+    const refund = /REV|REFUND|CREDIT/.test(type);
+    const t = type === 'ATM' ? 'ATM · ' + place : place;
+    return {k: refund ? 'in' : 'out', a: Math.round(a * 100) / 100, t: refund ? 'Refund · ' + place : t, d, acct};
+  }
+  // Account credits / debits:
+  // "LKR 2,461.60 credited to Ac No:00202XXXXX46 on 21/11/26 07:36:46 Reason:ECOM REV/521594/ID:113007 Bal:LKR 383,225.27 ..."
+  m = s.match(/^LKR\s*([\d,]+(?:\.\d+)?)\s*(credited to|debited from)\s*Ac(?:count)?\s*No\s*:?\s*([\dX*]+)\s*on\s*(\d{1,2})\/(\d{1,2})\/(\d{2})\s*(?:(\d{1,2}):(\d{2})(?::(\d{2}))?)?(?:\s*Reason\s*:\s*(.*?))?\s*(?:Bal\s*:|Protect|Hotline|$)/i);
+  if (m) {
+    const a = num(m[1]);
+    if (!(a > 0)) return null;
+    const credit = /credited/i.test(m[2]);
+    const reason = (m[10] || '').trim();
+    const base = reason.split('/')[0].trim().toUpperCase();
+    const NAMES = {'ECOM REV': 'Online refund', 'SALARY': 'Salary', 'SAL': 'Salary', 'CEFT': 'Bank transfer', 'SLIPS': 'Bank transfer', 'INT': 'Interest', 'INTEREST': 'Interest'};
+    const t = NAMES[base] || (base ? reason.split('/')[0].trim() : (credit ? 'HNB credit' : 'HNB debit'));
+    return {k: credit ? 'in' : 'out', a: Math.round(a * 100) / 100, t, d: when(m[4], m[5], m[6], m[7], m[8], m[9]), acct: (m[3].match(/(\d+)$/) || [])[1] || ''};
+  }
+  return null;   // balance alerts, OTPs, promotions: not transactions
+}
+/* ---- Bank SMS: the SmsBank plugin queues HNB alerts natively; they become transactions here ---- */
+const smsPlugin = () => { try { const C = window.Capacitor; if (!C || !C.isNativePlatform || !C.isNativePlatform()) return null; return (C.Plugins && C.Plugins.SmsBank) || (C.registerPlugin ? C.registerPlugin('SmsBank') : null); } catch(e){ return null; } };
+function smsCardFor(acct){
+  const c = state.sms.card;
+  if (c === 'auto') return (state.cards.find(k => acct && k.last.endsWith(acct.slice(-4))) || {}).last || '';
+  return state.cards.some(k => k.last === c) ? c : '';
+}
+function smsApply(list){
+  let added = 0, seen = false;
+  const known = new Set(state.sms.seen);
+  [...(list || [])].sort((a, b) => (a.ts || 0) - (b.ts || 0)).forEach(m => {
+    if (!m || !m.id || known.has(m.id)) return;
+    known.add(m.id); state.sms.seen.push(m.id); seen = true;
+    const p = parseHNB(m.body, m.ts);
+    if (!p || !okAmt(p.a)) return;
+    if (p.k === 'out') { state.expenses.push({t: p.t, a: p.a, c: smsCardFor(p.acct), d: p.d}); state.savings = r2(state.savings - p.a); }
+    else { (state.incomes = state.incomes || []).push({t: p.t, a: p.a, d: p.d}); state.savings = r2(state.savings + p.a); }
+    added++;
+  });
+  if (!seen) return 0;
+  state.sms.seen = state.sms.seen.slice(-400);
+  if (added) { state.expenses.sort((a, b) => (b.d || 0) - (a.d || 0)); state.incomes.sort((a, b) => (b.d || 0) - (a.d || 0)); }
+  save();
+  if (added) { refreshAll(); toast(added === 1 ? 'Added 1 HNB transaction' : 'Added ' + added + ' HNB transactions'); }
+  return added;
+}
+let smsBusy = Promise.resolve();
+function smsSync(){
+  const P = smsPlugin(); if (!P) return smsBusy;
+  return smsBusy = smsBusy.then(async () => {
+    try {
+      const r = await P.pending(), list = (r && r.messages) || [];
+      if (!list.length) return;
+      if (state.sms.on) smsApply(list);
+      await P.ack({ids: list.map(m => m.id)});    // when Bank SMS is off, queued alerts are dropped
+    } catch(e){}
+  });
+}
+async function smsPermission(P){ try { const r = await P.checkPermissions(); return r && r.sms; } catch(e){ return 'denied'; } }
+async function renderSms(){
+  const P = smsPlugin(), on = state.sms.on;
+  $('sms-cur').textContent = on ? 'On · HNB' : 'Off';
+  $('sms-btn').textContent = on ? 'Turn off HNB alerts' : 'Turn on HNB alerts';
+  $('sms-more').style.display = on ? '' : 'none';
+  const sel = $('sms-card');
+  sel.innerHTML = '<option value="auto">Match by last four digits</option><option value="">No card</option>' + state.cards.map(c => `<option value="${esc(c.last)}">${esc(c.bank)} •••• ${esc(c.last)}</option>`).join('');
+  sel.value = state.sms.card; if (sel.value !== state.sms.card) sel.value = 'auto';
+  let note = '';
+  if (!P) note = 'Bank SMS works in the Android app.';
+  else if (on && await smsPermission(P) !== 'granted') note = SMS_BLOCKED;
+  $('sms-note').innerHTML = note;
+}
+const SMS_BLOCKED = 'Android is blocking SMS access for Larp Ledger. Open <b>App info</b>, tap <b>⋮</b> → <b>Allow restricted settings</b> if you see it, then <b>Permissions</b> → <b>SMS</b> → <b>Allow</b>.<button class="submit sms-alt" onclick="smsPlugin().openSettings()">Open App info</button>';
+async function smsToggle(){
+  const P = smsPlugin();
+  if (!P) { toast('Bank SMS works in the Android app'); return; }
+  if (state.sms.on) { state.sms.on = false; save(); renderSms(); toast('HNB alerts off'); return; }
+  let st = await smsPermission(P);
+  if (st !== 'granted') { try { const r = await P.requestPermissions({permissions: ['sms']}); st = r && r.sms; } catch(e){ st = 'denied'; } }
+  if (st !== 'granted') { $('sms-note').innerHTML = SMS_BLOCKED; return; }
+  state.sms.on = true; save(); renderSms(); toast('HNB alerts on');
+  smsSync();
+}
+function smsSetCard(v){ state.sms.card = v; save(); }
+async function smsImport(){
+  const P = smsPlugin(); if (!P) return;
+  try {
+    const r = await P.inbox({days: 30});
+    const n = smsApply((r && r.messages) || []);
+    if (!n) toast('No new HNB transactions');
+  } catch(e){ $('sms-note').innerHTML = SMS_BLOCKED; }
+}
+function smsInit(){
+  const P = smsPlugin(); if (!P) return;
+  try { P.addListener('sms', () => smsSync()); } catch(e){}
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) smsSync(); });
+  $('sms-cur').textContent = state.sms.on ? 'On · HNB' : 'Off';
+  smsSync();
 }
 /* ---- launcher icon follows the theme: the native AppIcon plugin swaps it when the app goes to the background ---- */
 function syncIcon(){
@@ -680,7 +799,8 @@ function finishWelcome(){
 })();
 
 document.addEventListener('focusout', () => { setTimeout(() => { $('phone').scrollTop = 0; $('phone').scrollLeft = 0; const w = $('welcome'); if (w) { w.scrollTop = 0; w.scrollLeft = 0; } }, 50); });
-load(); nativeRestore(); applyTheme(state.theme); syncIcon(); greeting(); refreshAll(); renderStack(); showTab('home');
+load(); const restoring = nativeRestore(); applyTheme(state.theme); syncIcon(); greeting(); refreshAll(); renderStack(); showTab('home');
+restoring.then(reloading => { if (!reloading) smsInit(); });   // never apply SMS to a state that is about to be replaced
 const SPLASH_HOLD = 2700, SPLASH_WIPE = 1300;
 $('phone').classList.add('intro');
 $('home').classList.add('pre');
