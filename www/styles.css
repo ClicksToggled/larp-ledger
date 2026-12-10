@@ -690,6 +690,8 @@ button:active,.folder:active{transition-duration:.08s}
 .rip{position:absolute;border-radius:50%;pointer-events:none;background:currentColor;opacity:.16;transform:scale(0);animation:rip .55s cubic-bezier(.22,1,.36,1) forwards}
 @keyframes rip{to{transform:scale(1);opacity:0}}
 
+#ind{transition:none;will-change:transform,width}
+.screen.on{transition:transform .5s cubic-bezier(.22,1,.36,1),opacity .28s ease}
 /* 04 tab switch: pages arrive from the side you went, their blocks a beat apart */
 .screen{transform:translate3d(60px,0,0)}
 .screen.left{transform:translate3d(-60px,0,0)}

@@ -114,44 +114,86 @@ function greeting(){
   $('greet').textContent = h < 5 ? 'Good evening' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
 }
 
-let indP = 0;
-const setInd = p => { $('ind').style.transform = 'translate3d(' + (p * 100) + '%,0,0)'; indP = p; };
-// the pill stretches toward the new tab, then pulls its tail in
-function stretchInd(p){
-  const ind = $('ind'), from = indP;
-  if (Math.abs(p - from) < .5 || !ind.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) { setInd(p); return; }
-  const w = ind.offsetWidth, lo = Math.min(p, from), span = Math.abs(p - from);
-  ind.style.transition = 'none'; setInd(p);
-  const a = ind.animate([
-    {transform: `translate3d(${from * w}px,0,0)`, width: w + 'px', easing: 'cubic-bezier(.5,0,.3,1)'},
-    {transform: `translate3d(${(p > from ? from : lo) * w}px,0,0)`, width: (span + 1) * w + 'px', offset: .42, easing: 'cubic-bezier(.22,1,.36,1)'},
-    {transform: `translate3d(${p * w}px,0,0)`, width: w + 'px'}
-  ], {duration: 560});
-  a.onfinish = a.oncancel = () => { ind.style.transition = ''; };
+/* ---- nav pill: each edge rides its own spring, so a new tap retargets it mid-flight from
+   wherever it is, keeping its speed. The leading edge is stiffer than the trailing one, so the
+   pill stretches as it travels and pulls its tail in when it arrives. Units: one tab width. ---- */
+const pill = {L: 0, R: 1, vL: 0, vR: 0, t: 0, raf: 0, last: 0};
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+let pillW = 0;
+function pillPaint(){
+  const ind = $('ind');
+  if (!pillW) pillW = (ind.parentElement.clientWidth - 20) / 3;   // measured once, not every frame
+  const w = pillW;
+  ind.style.transform = `translate3d(${(pill.L * w).toFixed(2)}px,0,0)`;
+  ind.style.width = ((pill.R - pill.L) * w).toFixed(2) + 'px';
 }
+function pillJump(p){
+  cancelAnimationFrame(pill.raf); pill.raf = 0;
+  pill.L = pill.t = p; pill.R = p + 1; pill.vL = pill.vR = 0; pillPaint();
+}
+function pillGlide(p){
+  pill.t = p;
+  if (reducedMotion()) { pillJump(p); return; }
+  if (!pill.raf) { pill.last = performance.now(); pill.raf = requestAnimationFrame(pillStep); }
+}
+function pillStep(now){
+  let dt = Math.min(48, now - pill.last) / 1000; pill.last = now;
+  const right = pill.t + .5 > (pill.L + pill.R) / 2;
+  const LEAD = [520, 2 * Math.sqrt(520) * .78], TRAIL = [190, 2 * Math.sqrt(190) * .98];
+  const [kL, cL] = right ? TRAIL : LEAD, [kR, cR] = right ? LEAD : TRAIL;
+  for (; dt > 0; dt -= .004) {
+    const h = Math.min(.004, dt);
+    pill.vL += (kL * (pill.t - pill.L) - cL * pill.vL) * h; pill.L += pill.vL * h;
+    pill.vR += (kR * (pill.t + 1 - pill.R) - cR * pill.vR) * h; pill.R += pill.vR * h;
+    if (pill.R - pill.L < .82) { const m = (pill.L + pill.R) / 2; pill.L = m - .41; pill.R = m + .41; }
+  }
+  const settled = Math.abs(pill.t - pill.L) < .002 && Math.abs(pill.t + 1 - pill.R) < .002 && Math.abs(pill.vL) < .02 && Math.abs(pill.vR) < .02;
+  if (settled) { pill.raf = 0; pillJump(pill.t); return; }
+  pillPaint(); pill.raf = requestAnimationFrame(pillStep);
+}
+addEventListener('resize', () => { pillW = 0; pillPaint(); });
+// tabs answer on touch-down, not on release; the click that follows is ignored
+(function navTaps(){
+  let eatUntil = 0;
+  document.querySelectorAll('.nav button').forEach(b => {
+    const id = b.id.slice(2);
+    b.addEventListener('pointerdown', e => { if (e.button) return; eatUntil = performance.now() + 700; if (tab !== id) showTab(id); });
+    b.addEventListener('click', e => { if (performance.now() < eatUntil) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  });
+})();
+let lastSwitch = 0, leftHome = 0;
 const ORDER = {home:0, cards:1, detail:1.5, subs:2, subd:2.5};
 function showTab(id){
   const prev = tab; tab = id;
-  ['home','cards','detail','subs','subd'].forEach(s => { const el = $(s); el.classList.toggle('on', s === id); el.classList.toggle('left', ORDER[s] < ORDER[id]); });
+  const now = performance.now(), quick = now - lastSwitch < 450; lastSwitch = now;
+  if (prev === 'home' && id !== 'home') leftHome = now;
+  ['home','cards','detail','subs','subd'].forEach(s => { const el = $(s); if (s === prev && s !== id) el.hiddenAt = now; el.classList.toggle('on', s === id); el.classList.toggle('left', ORDER[s] < ORDER[id]); });
   if (prev !== id && !$('phone').classList.contains('swiping')) {
     const el = $(id);
     el.style.setProperty('--dir', ORDER[id] > ORDER[prev] ? 1 : -1);
-    if (id !== 'cards' && id !== 'detail' && id !== 'subd' && !(id === 'subs' && prev === 'subd')) { el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); clearTimeout(el.enterT); el.enterT = setTimeout(() => el.classList.remove('enter'), 900); }
+    // a fast run of taps: let pages simply slide, so nothing blanks out and re-enters each time
+    const stillShowing = now - (el.hiddenAt || -1e9) < 260;   // it was on screen a moment ago and hasn't faded out yet
+    document.querySelectorAll('.screen.enter').forEach(x => { clearTimeout(x.enterT); x.classList.remove('enter'); });
     const nb = $({home: 'n-home', cards: 'n-cards', subs: 'n-subs'}[id] || 'x');
-    if (nb) { nb.classList.remove('hop'); void nb.offsetWidth; nb.classList.add('hop'); }
+    if (nb) nb.classList.remove('hop');
+    // restart the entrance on the next frame instead of forcing a layout here
+    requestAnimationFrame(() => {
+      if (tab !== id) return;
+      if (!quick && !stillShowing && id !== 'cards' && id !== 'detail' && id !== 'subd' && !(id === 'subs' && prev === 'subd')) { el.classList.add('enter'); el.enterT = setTimeout(() => el.classList.remove('enter'), 900); }
+      if (nb && !quick) nb.classList.add('hop');
+    });
   }
-  if (id === 'home' && prev !== 'home') refillBar();
+  if (id === 'home' && prev !== 'home' && now - leftHome > 1500) refillBar();
   $('n-home').classList.toggle('on', id === 'home');
   $('n-cards').classList.toggle('on', id === 'cards' || id === 'detail');
   $('n-subs').classList.toggle('on', id === 'subs' || id === 'subd');
   const ip = id === 'home' ? 0 : id === 'subs' || id === 'subd' ? 2 : 1;
-  if ($('phone').classList.contains('swiping')) setInd(ip); else stretchInd(ip);
+  pillGlide(ip);
   if (id === 'subs') renderSubs();
   const full = id === 'detail' || id === 'subd';
   $('phone').classList.toggle('nofade', full);
   const nav = document.querySelector('.nav');
-  nav.style.opacity = full ? '0' : '1';
-  nav.style.pointerEvents = full ? 'none' : 'auto';
+  if (nav.style.opacity !== (full ? '0' : '1')) { nav.style.opacity = full ? '0' : '1'; nav.style.pointerEvents = full ? 'none' : 'auto'; }
 }
 
 function cardFace(c){
@@ -1175,7 +1217,7 @@ function finishWelcome(){
     else setX(cur, dx * .18);                                   // nothing that way: gentle rubber band
     if (from in POS) {
       const p = nb ? Math.min(1, Math.abs(dx) / W) : 0, to = nbName in POS ? POS[nbName] : POS[from];
-      ind.style.transform = 'translate3d(' + ((POS[from] + (to - POS[from]) * p) * 100) + '%,0,0)';
+      pillJump(POS[from] + (to - POS[from]) * p);
     }
   }
   function gMove(x, y){
@@ -1188,7 +1230,7 @@ function finishWelcome(){
       if (Math.abs(dx) < Math.abs(dy) * 0.9) { phase = 'skip'; return; }
       phase = 'swipe'; swipeLock = true; W = phone.clientWidth;
       phone.classList.add('swiping');
-      cur.style.transition = 'none'; ind.style.transition = 'none';
+      cur.style.transition = 'none';
       heroRelease();
     }
     if (!raf) raf = requestAnimationFrame(paint);
@@ -1206,19 +1248,18 @@ function finishWelcome(){
     const rest = commit ? W - Math.abs(dx) : Math.abs(dx);
     const dur = Math.round(Math.max(180, Math.min(DUR, Math.abs(v) > .4 ? rest / Math.abs(v) * 1.6 : DUR)));
     const tr = `transform ${dur}ms ${EASE}`;
-    cur.style.transition = tr; ind.style.transition = tr;
+    cur.style.transition = tr;
     if (nb) nb.style.transition = tr;
     if (commit) { setX(cur, d * W); setX(nb, 0); }
     else { setX(cur, 0); if (nb) setX(nb, -d * W); }
-    if (from in POS) ind.style.transform = 'translate3d(' + ((commit && nbName in POS ? POS[nbName] : POS[from]) * 100) + '%,0,0)';
+    if (from in POS) pillGlide(commit && nbName in POS ? POS[nbName] : POS[from]);
     const c = cur, n = nb, target = commit ? nbName : from;
     setTimeout(() => {
       [c, n].forEach(el => { if (el) { el.style.transition = 'none'; el.style.transform = ''; } });
-      ind.style.transition = 'none';
       if (n) n.classList.remove('peek');
       if (target !== tab) showTab(target);
       phone.classList.remove('swiping');
-      requestAnimationFrame(() => { [c, n].forEach(el => { if (el) el.style.transition = ''; }); ind.style.transition = ''; });
+      requestAnimationFrame(() => { [c, n].forEach(el => { if (el) el.style.transition = ''; }); });
       phase = 'idle'; swipeLock = false; nb = null; nbName = null;
     }, dur + 20);
   }
