@@ -19,13 +19,13 @@ html{height:100%}
 @keyframes glowMove{from{transform:translate3d(0,0,0)}to{transform:translate3d(-61%,0,0)}}
 .hero-glow{position:absolute;top:0;bottom:0;left:0;width:260%;background:linear-gradient(115deg,rgba(255,255,255,0) 0%,rgba(255,247,214,.5) 16%,rgba(255,255,255,0) 32%,rgba(138,111,58,.26) 50%,rgba(255,255,255,0) 66%,rgba(255,247,214,.42) 82%,rgba(255,255,255,0) 100%);animation:glowMove 14s ease-in-out infinite alternate;will-change:transform;pointer-events:none}
 .hero>*:not(.hero-glow):not(.hero-foil):not(.hero-glint){position:relative}
-.hero-foil,.hero-glint{position:absolute;left:0;top:0;pointer-events:none;opacity:0;transition:opacity .6s ease;will-change:transform}
-.hero-foil{mix-blend-mode:soft-light;background:linear-gradient(105deg,rgba(255,0,128,0) 20%,rgba(255,120,80,.55) 32%,rgba(255,236,120,.55) 40%,rgba(120,255,200,.55) 48%,rgba(90,160,255,.55) 56%,rgba(220,120,255,.5) 64%,rgba(255,0,128,0) 76%);width:300%;height:300%;transform:translate3d(-33.33%,-33.33%,0)}
-.hero-glint{width:260px;height:260px;margin:-130px 0 0 -130px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.6),rgba(255,255,255,0));transform:translate3d(175px,110px,0)}
+.hero-foil,.hero-glint{position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .6s ease}
+.hero-foil{mix-blend-mode:soft-light;background:linear-gradient(105deg,rgba(255,0,128,0) 20%,rgba(255,120,80,.55) 32%,rgba(255,236,120,.55) 40%,rgba(120,255,200,.55) 48%,rgba(90,160,255,.55) 56%,rgba(220,120,255,.5) 64%,rgba(255,0,128,0) 76%);background-size:300% 300%;background-position:var(--fx,50%) var(--fy,50%)}
+.hero-glint{background:radial-gradient(circle at var(--gx,50%) var(--gy,30%),rgba(255,255,255,.6),rgba(255,255,255,0) 45%)}
 .hero.tilting .hero-foil{opacity:.7}
 .hero.tilting .hero-glint{opacity:1}
-.hero.tilting .hero-glow{animation:none;transform:translate3d(-30.5%,0,0)}
-.hero.tilting::before{animation:none;transform:translate3d(var(--st,105%),0,0) rotate(20deg);will-change:transform}
+.hero.tilting .hero-glow{animation:none;transform:translate3d(var(--gl,-30%),0,0)}
+.hero.tilting::before{animation:none;transform:translate3d(var(--st,105%),0,0) rotate(20deg)}
 #home:not(.on) .hero-glow,#home:not(.on) .hero::before{animation-play-state:paused}
 .hero::before{content:'';position:absolute;top:-60%;left:0;width:38%;height:220%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.6),rgba(255,255,255,0));transform:translate3d(-130%,0,0) rotate(20deg);animation:shine 6.5s ease-in-out 1.2s infinite;pointer-events:none;will-change:transform}
 @keyframes shine{0%{transform:translate3d(-130%,0,0) rotate(20deg)}38%,100%{transform:translate3d(340%,0,0) rotate(20deg)}}
@@ -713,14 +713,9 @@ html[data-theme=forest] .menu-item.danger,html[data-theme=forest] .menu-item.dan
 /* ===== v1.7 motion layer ===== */
 /* 03 sheets with depth: the screen behind sinks back, the sheet springs up, its rows follow */
 .screen{transform-origin:50% 0}
-.phone.sheeted .screen.on{transform:translate3d(0,calc(12px * (1 - var(--sd,0))),0) scale(calc(.93 + .07 * var(--sd,0)));border-radius:28px;transition:transform .5s cubic-bezier(.32,.72,0,1)}
-/* the dimming is a black layer that sinks with the screen: the same look as brightness(.86), but it only fades, so nothing is redrawn while it moves */
-.screen-dim{position:absolute;inset:0;z-index:30;pointer-events:none;background:#000;opacity:0;border-radius:28px;transform-origin:50% 0;transition:opacity .45s ease,transform .5s cubic-bezier(.32,.72,0,1)}
-.phone.sheeted .screen-dim{opacity:calc(.14 * (1 - var(--sd,0)));transform:translate3d(0,calc(12px * (1 - var(--sd,0))),0) scale(calc(.93 + .07 * var(--sd,0)))}
-.phone.sheet-drag .screen-dim{transition:none !important}
+.phone.sheeted .screen.on{transform:translate3d(0,calc(12px * (1 - var(--sd,0))),0) scale(calc(.93 + .07 * var(--sd,0)));border-radius:28px;filter:brightness(calc(.86 + .14 * var(--sd,0)));transition:transform .5s cubic-bezier(.32,.72,0,1),filter .45s ease,border-radius .45s}
 .phone.sheeted .nav{transform:translateX(-50%) scale(.93);opacity:.6 !important;transition:transform .5s cubic-bezier(.32,.72,0,1),opacity .4s}
 .phone.sheet-drag .screen.on,.phone.sheet-drag .nav{transition:none !important}
-.phone.sheeted .screen.on,.phone.swiping .screen{will-change:transform}
 .sheet{bottom:-60px;border-bottom:60px solid transparent;transition:transform .5s cubic-bezier(.3,1.18,.5,1)}
 .sheet:not(.auto){height:calc(72% + 60px)}
 .sheet:not(.on){transition:transform .34s cubic-bezier(.4,0,.6,1)}
@@ -814,7 +809,6 @@ button:active,.folder:active{transition-duration:.08s}
 
 @media (prefers-reduced-motion:reduce){
   .screen.enter > *,.sheet.on > *,#recent .row.new,.nav button.hop svg{animation:none !important}
-  .phone.sheeted .screen.on{transform:none}
-  .phone.sheeted .screen-dim{transform:none;opacity:.1}
+  .phone.sheeted .screen.on{transform:none;filter:brightness(.9)}
   .dg > span{transition:none}
 }
