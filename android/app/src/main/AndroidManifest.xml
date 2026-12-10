@@ -28,7 +28,7 @@
             Never rename or remove an alias: an alias a user has enabled stays enabled across
             updates, and removing it would leave that user without a launcher entry.
         -->
-        <!-- Original: Card critter (default) -->
+        <!-- Original: Piggy peek (default) -->
         <activity-alias
             android:name=".MainActivity"
             android:targetActivity=".LedgerActivity"
@@ -43,7 +43,7 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- Coral Velvet: Card critter -->
+        <!-- Coral Velvet: Piggy peek -->
         <activity-alias
             android:name=".IconCoral"
             android:targetActivity=".LedgerActivity"
@@ -58,7 +58,7 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- Mint Breeze: Card critter -->
+        <!-- Mint Breeze: Piggy peek -->
         <activity-alias
             android:name=".IconMint"
             android:targetActivity=".LedgerActivity"
@@ -73,7 +73,7 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- Forest Glow: Card critter -->
+        <!-- Forest Glow: Piggy peek -->
         <activity-alias
             android:name=".IconForest"
             android:targetActivity=".LedgerActivity"
@@ -88,7 +88,7 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- Aurora Blend: Card critter -->
+        <!-- Aurora Blend: Piggy peek -->
         <activity-alias
             android:name=".IconAurora"
             android:targetActivity=".LedgerActivity"
@@ -103,7 +103,7 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- Ivory Taupe: Card critter -->
+        <!-- Ivory Taupe: Piggy peek -->
         <activity-alias
             android:name=".IconIvory"
             android:targetActivity=".LedgerActivity"
@@ -118,7 +118,7 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- Sunset Drift: Card critter -->
+        <!-- Sunset Drift: Piggy peek -->
         <activity-alias
             android:name=".IconSunset"
             android:targetActivity=".LedgerActivity"
@@ -133,7 +133,7 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- Burgundy Velvet: Card critter -->
+        <!-- Burgundy Velvet: Piggy peek -->
         <activity-alias
             android:name=".IconVelvet"
             android:targetActivity=".LedgerActivity"
@@ -148,7 +148,7 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- Burgundy Shades: Card critter -->
+        <!-- Burgundy Shades: Piggy peek -->
         <activity-alias
             android:name=".IconShades"
             android:targetActivity=".LedgerActivity"
