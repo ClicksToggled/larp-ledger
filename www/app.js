@@ -1148,41 +1148,89 @@ function startWelcome(base){
   $('w-name').addEventListener('keydown', e => { if (e.key === 'Enter') finishWelcome(); });
   $('w-go').addEventListener('click', finishWelcome);
 }
-function finishWelcome(){
+/* Name hand-off, in order: the keyboard goes down and the form settles with it, then the
+   field dissolves around the name, the name glides up into its place on Home, and Home
+   builds around it. The flying copy sits exactly on the typed text and the real name is
+   shown in the same frame the copy is removed, so there's no swap and no dip. */
+const nextFrame = () => new Promise(r => requestAnimationFrame(() => r()));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function keyboardDown(inp){
+  // blur, then wait until the viewport has stopped resizing (or nothing happened)
+  return new Promise(res => {
+    let t = 0, done = false, lastH = innerHeight, quiet = 0;
+    const finish = () => { if (done) return; done = true; clearInterval(t); res(); };
+    inp.blur();
+    t = setInterval(() => {
+      const h = innerHeight;
+      if (h === lastH) quiet += 1; else { quiet = 0; lastH = h; }
+      if (quiet >= 4) finish();          // ~4 frames of no size change
+    }, 16);
+    setTimeout(finish, 600);
+  });
+}
+async function finishWelcome(){
   const name = $('w-name').value.trim();
   if (!name || welcoming) return;
   welcoming = true;
   state.name = name; save();
   applyName(name);
-  const wel = $('welcome'), phone = $('phone'), inp = $('w-name');
-  const pr = phone.getBoundingClientRect(), ir = inp.getBoundingClientRect();
-  inp.blur();
+  const wel = $('welcome'), phone = $('phone'), inp = $('w-name'), layer = $('w-step2');
+  const reduce = reducedMotion();
+  wel.classList.remove('ready');                       // Continue steps back at once
+
+  // 1. keyboard down; slide the form from where it was to where it settles
+  const before = inp.getBoundingClientRect().top;
+  await keyboardDown(inp);
+  const shift = before - inp.getBoundingClientRect().top;
+  if (Math.abs(shift) > 1 && !reduce) {
+    layer.style.transition = 'none';
+    layer.style.transform = `translate3d(0,${shift}px,0)`;
+    void layer.offsetWidth;
+    layer.style.transition = 'transform .38s cubic-bezier(.22,1,.36,1)';
+    layer.style.transform = 'translate3d(0,0,0)';
+    await wait(380);
+  }
+  await nextFrame();
+
+  // 2. lay a copy exactly over the typed text, then dissolve everything else
+  const pr = phone.getBoundingClientRect(), ir = inp.getBoundingClientRect(), cs = getComputedStyle(inp);
+  const fs = parseFloat(cs.fontSize) || 24;
   const fly = document.createElement('div');
-  fly.className = 'fly'; fly.textContent = name;
-  const fs = parseFloat(getComputedStyle(inp).fontSize) || 24;
+  fly.className = 'name-fly'; fly.textContent = name;
   fly.style.fontSize = fs + 'px';
   phone.appendChild(fly);
-  const fr = fly.getBoundingClientRect();
-  const sx = ir.left - pr.left;
-  const sy = ir.top - pr.top + (ir.height - fr.height) / 2;
+  const fh = fly.getBoundingClientRect().height;
+  const sx = ir.left - pr.left + parseFloat(cs.paddingLeft || 0);
+  const sy = ir.top - pr.top + (ir.height - fh) / 2;
   fly.style.left = sx + 'px'; fly.style.top = sy + 'px';
-  const tr = $('uname').getBoundingClientRect();
-  const tx = tr.left - pr.left, ty = tr.top - pr.top;
-  const scale = parseFloat(getComputedStyle($('uname')).fontSize) / fs;
-  wel.classList.add('leaving');
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    fly.style.transition = 'transform 1.3s cubic-bezier(.65,0,.25,1)';
-    fly.style.transform = `translate(${tx - sx}px, ${ty - sy}px) scale(${scale})`;
-  }));
-  setTimeout(() => { wel.style.transition = 'opacity 1s ease'; wel.style.opacity = '0'; }, 350);
-  setTimeout(() => { $('home').classList.remove('pre'); }, 1000);
-  setTimeout(() => {
-    const nav = document.querySelector('.nav');
-    nav.style.transition = 'opacity 1s ease';
-    $('phone').classList.remove('intro');
-  }, 1700);
-  setTimeout(() => { $('uname').classList.remove('hide'); fly.remove(); }, 1380);
-  setTimeout(() => { wel.remove(); document.querySelector('.nav').style.transition = ''; }, 3200);
+  wel.classList.add('leaving');                         // hides the input's own text in the same frame
+
+  // 3. glide into the name's place on Home
+  const un = $('uname'), tr = un.getBoundingClientRect();
+  const scale = parseFloat(getComputedStyle(un).fontSize) / fs;
+  const dx = tr.left - pr.left - sx, dy = tr.top - pr.top - sy;
+  const FLY = reduce ? 0 : 950;
+  await wait(reduce ? 0 : 140);
+  fly.style.transition = `transform ${FLY}ms cubic-bezier(.45,0,.15,1)`;
+  fly.style.transform = `translate3d(${dx}px,${dy}px,0) scale(${scale})`;
+  // the welcome ground clears behind the name while it travels
+  wel.style.transition = `opacity ${reduce ? 200 : 700}ms ease ${reduce ? 0 : 260}ms`;
+  wel.style.opacity = '0';
+  setTimeout(() => $('home').classList.remove('pre'), reduce ? 0 : 420);   // greeting, card, rows follow in turn
+
+  // 4. land: the real name appears in the very frame the copy goes
+  await wait(FLY + 30);
+  un.style.transition = 'none';
+  un.classList.remove('hide');
+  void un.offsetWidth;
+  fly.remove();
+  await nextFrame(); un.style.transition = '';
+  const av = $('avatar');
+  if (!reduce && av.animate) av.animate([{transform: 'scale(.4)', opacity: 0}, {transform: 'scale(1.08)', opacity: 1, offset: .6}, {transform: 'none', opacity: 1}], {duration: 520, easing: 'cubic-bezier(.34,1.56,.64,1)'});
+  const nav = document.querySelector('.nav');
+  nav.style.transition = 'opacity .8s ease';
+  phone.classList.remove('intro');
+  setTimeout(() => { wel.remove(); nav.style.transition = ''; }, 1200);
 }
 
 (function swipeNav(){
