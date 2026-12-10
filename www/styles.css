@@ -18,7 +18,14 @@ html{height:100%}
 .hero{margin-top:18px;background:linear-gradient(115deg,#B38B42 0%,#E6CB8C 20%,#F7E8BC 34%,#D6B369 50%,#B8903F 68%,#E9D197 84%,#C9A45A 100%);border-radius:28px;padding:22px;box-shadow:0 16px 34px rgba(168,139,78,.38),inset 0 1px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(138,111,58,.35);position:relative;overflow:hidden;touch-action:pan-y;will-change:transform;color:#3d3226}
 @keyframes glowMove{from{transform:translate3d(0,0,0)}to{transform:translate3d(-61%,0,0)}}
 .hero-glow{position:absolute;top:0;bottom:0;left:0;width:260%;background:linear-gradient(115deg,rgba(255,255,255,0) 0%,rgba(255,247,214,.5) 16%,rgba(255,255,255,0) 32%,rgba(138,111,58,.26) 50%,rgba(255,255,255,0) 66%,rgba(255,247,214,.42) 82%,rgba(255,255,255,0) 100%);animation:glowMove 14s ease-in-out infinite alternate;will-change:transform;pointer-events:none}
-.hero>*:not(.hero-glow){position:relative}
+.hero>*:not(.hero-glow):not(.hero-foil):not(.hero-glint){position:relative}
+.hero-foil,.hero-glint{position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .6s ease}
+.hero-foil{mix-blend-mode:soft-light;background:linear-gradient(105deg,rgba(255,0,128,0) 20%,rgba(255,120,80,.55) 32%,rgba(255,236,120,.55) 40%,rgba(120,255,200,.55) 48%,rgba(90,160,255,.55) 56%,rgba(220,120,255,.5) 64%,rgba(255,0,128,0) 76%);background-size:300% 300%;background-position:var(--fx,50%) var(--fy,50%)}
+.hero-glint{background:radial-gradient(circle at var(--gx,50%) var(--gy,30%),rgba(255,255,255,.6),rgba(255,255,255,0) 45%)}
+.hero.tilting .hero-foil{opacity:.7}
+.hero.tilting .hero-glint{opacity:1}
+.hero.tilting .hero-glow{animation:none;transform:translate3d(var(--gl,-30%),0,0)}
+.hero.tilting::before{animation:none;transform:translate3d(var(--st,105%),0,0) rotate(20deg)}
 #home:not(.on) .hero-glow,#home:not(.on) .hero::before{animation-play-state:paused}
 .hero::before{content:'';position:absolute;top:-60%;left:0;width:38%;height:220%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.6),rgba(255,255,255,0));transform:translate3d(-130%,0,0) rotate(20deg);animation:shine 6.5s ease-in-out 1.2s infinite;pointer-events:none;will-change:transform}
 @keyframes shine{0%{transform:translate3d(-130%,0,0) rotate(20deg)}38%,100%{transform:translate3d(340%,0,0) rotate(20deg)}}

@@ -1009,6 +1009,7 @@ $('cards').addEventListener('scroll', () => {
 }, {passive:true});
 
 const hero = $('hero');
+let heroHeld = false, heroLetGo = 0;
 function heroMove(e){
   const r = hero.getBoundingClientRect();
   const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
@@ -1018,6 +1019,7 @@ function heroMove(e){
   hero.style.transform = `perspective(800px) rotateX(${(0.5 - y) * 10}deg) rotateY(${(x - 0.5) * 12}deg) scale(1.02)`;
 }
 function heroRelease(){
+  heroHeld = false; heroLetGo = performance.now();
   hero.style.transition = 'transform .7s cubic-bezier(.2,.8,.2,1)';
   hero.style.transform = '';
   hero.style.setProperty('--go', 0);
@@ -1025,6 +1027,7 @@ function heroRelease(){
 hero.addEventListener('pointerdown', e => {
   if (e.target.closest('button')) return;
   hero.setPointerCapture(e.pointerId);
+  heroHeld = true;
   hero.style.transition = 'transform .18s ease-out';
   hero.style.setProperty('--go', 1);
   heroMove(e);
@@ -1032,6 +1035,47 @@ hero.addEventListener('pointerdown', e => {
 hero.addEventListener('pointermove', e => { if (swipeLock) { heroRelease(); return; } if (hero.hasPointerCapture(e.pointerId)) heroMove(e); });
 hero.addEventListener('pointerup', heroRelease);
 hero.addEventListener('pointercancel', heroRelease);
+
+/* ---- foil glint: the card's foil catches the light as the phone tilts ---- */
+(function foilGlint(){
+  if (!('DeviceOrientationEvent' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const T = {ax: 0, ay: 0, x: 0, y: 0, vx: 0, vy: 0, base: null, raf: 0, last: 0};
+  const clamp = v => Math.max(-1, Math.min(1, v));
+  const live = () => tab === 'home' && !document.hidden;
+  addEventListener('deviceorientation', e => {
+    if (e.gamma == null) return;                       // no tilt sensor: the foil keeps its slow drift
+    const beta = e.beta == null ? 45 : e.beta;
+    if (T.base === null) T.base = beta;
+    T.base += (beta - T.base) * .015;                   // "flat" follows however you are holding the phone
+    T.ax = clamp(e.gamma / 30);                         // turning left or right
+    T.ay = clamp((beta - T.base) / 25);                 // tipping toward or away from you
+    if (!hero.classList.contains('tilting')) hero.classList.add('tilting');
+    wake();
+  });
+  function wake(){
+    if (T.raf || !live()) return;
+    T.last = performance.now();
+    T.raf = requestAnimationFrame(tick);
+  }
+  function tick(now){
+    const dt = Math.min((now - T.last) / 1000, 1 / 30); T.last = now;
+    T.vx += (90 * (T.ax - T.x) - 14 * T.vx) * dt; T.x += T.vx * dt;
+    T.vy += (90 * (T.ay - T.y) - 14 * T.vy) * dt; T.y += T.vy * dt;
+    const x = T.x, y = T.y, s = hero.style;
+    s.setProperty('--gl', (-30.5 - x * 30.5).toFixed(2) + '%');      // the broad foil sheen
+    s.setProperty('--st', (105 - x * 235).toFixed(1) + '%');          // the bright stripe
+    s.setProperty('--gx', (50 - x * 55).toFixed(1) + '%');            // the light spot
+    s.setProperty('--gy', (35 - y * 55).toFixed(1) + '%');
+    s.setProperty('--fx', (50 + x * 60 + y * 20).toFixed(1) + '%');   // the rainbow band
+    s.setProperty('--fy', (50 + y * 40).toFixed(1) + '%');
+    if (!heroHeld && !swipeLock && now - heroLetGo > 700) {
+      s.transition = 'none';
+      s.transform = `perspective(800px) rotateX(${(-y * 4).toFixed(2)}deg) rotateY(${(x * 5).toFixed(2)}deg)`;
+    }
+    const moving = Math.abs(T.vx) + Math.abs(T.vy) > .003 || Math.abs(T.ax - T.x) + Math.abs(T.ay - T.y) > .003;
+    T.raf = moving && live() ? requestAnimationFrame(tick) : 0;
+  }
+})();
 
 /* ---- sheets: drag down by the handle/title, or swipe sideways anywhere to close ---- */
 (function sheetGestures(){
