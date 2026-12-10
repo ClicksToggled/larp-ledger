@@ -1042,14 +1042,22 @@ hero.addEventListener('pointercancel', heroRelease);
   const T = {ax: 0, ay: 0, x: 0, y: 0, vx: 0, vy: 0, base: null, raf: 0, last: 0};
   const clamp = v => Math.max(-1, Math.min(1, v));
   const live = () => tab === 'home' && !document.hidden;
+  const vals = {}, glowEl = hero.querySelector('.hero-glow'), foilEl = hero.querySelector('.hero-foil'), glintEl = hero.querySelector('.hero-glint');
+  // each value goes straight onto the one layer that uses it, so a change restyles that layer and not the whole card;
+  // unchanged values are not written at all
+  const put = (el, k, v) => { const id = el.className + k; if (vals[id] !== v) { vals[id] = v; el.style.setProperty(k, v); } };
+  let W = hero.clientWidth, H = hero.clientHeight;          // the padding box the layers are laid out in
+  new ResizeObserver(() => { W = hero.clientWidth; H = hero.clientHeight; for (const k in vals) delete vals[k]; wake(); }).observe(hero);
   addEventListener('deviceorientation', e => {
     if (e.gamma == null) return;                       // no tilt sensor: the foil keeps its slow drift
     const beta = e.beta == null ? 45 : e.beta;
     if (T.base === null) T.base = beta;
     T.base += (beta - T.base) * .015;                   // "flat" follows however you are holding the phone
-    T.ax = clamp(e.gamma / 30);                         // turning left or right
-    T.ay = clamp((beta - T.base) / 25);                 // tipping toward or away from you
+    const ax = clamp(e.gamma / 30), ay = clamp((beta - T.base) / 25);   // turning left/right, tipping toward/away
     if (!hero.classList.contains('tilting')) hero.classList.add('tilting');
+    // sensors report ~60 times a second with tiny jitter; under ~0.2 degrees there is nothing to see
+    if (Math.abs(ax - T.ax) < .007 && Math.abs(ay - T.ay) < .008) return;
+    T.ax = ax; T.ay = ay;
     wake();
   });
   function wake(){
@@ -1062,29 +1070,37 @@ hero.addEventListener('pointercancel', heroRelease);
     T.vx += (90 * (T.ax - T.x) - 14 * T.vx) * dt; T.x += T.vx * dt;
     T.vy += (90 * (T.ay - T.y) - 14 * T.vy) * dt; T.y += T.vy * dt;
     const x = T.x, y = T.y, s = hero.style;
-    s.setProperty('--gl', (-30.5 - x * 30.5).toFixed(2) + '%');      // the broad foil sheen
-    s.setProperty('--st', (105 - x * 235).toFixed(1) + '%');          // the bright stripe
-    s.setProperty('--gx', (50 - x * 55).toFixed(1) + '%');            // the light spot
-    s.setProperty('--gy', (35 - y * 55).toFixed(1) + '%');
-    s.setProperty('--fx', (50 + x * 60 + y * 20).toFixed(1) + '%');   // the rainbow band
-    s.setProperty('--fy', (50 + y * 40).toFixed(1) + '%');
+    put(glowEl, '--gl', (-30.5 - x * 30.5).toFixed(2) + '%');   // the broad foil sheen
+    put(hero, '--st', (105 - x * 235).toFixed(1) + '%');         // the bright stripe
+    // the light spot: centre at (gx, gy), clear at 45% of the distance to the farthest corner
+    const gx = W * +(50 - x * 55).toFixed(1) / 100, gy = H * +(35 - y * 55).toFixed(1) / 100;
+    const far = Math.hypot(Math.max(gx, W - gx), Math.max(gy, H - gy)), r = .45 * far;
+    put(glintEl, 'transform', `translate3d(${gx.toFixed(2)}px,${gy.toFixed(2)}px,0) scale(${(r / 200).toFixed(4)})`);
+    // the rainbow band: background-position p% of a 300% image puts it at -2 x size x p
+    const fx = +(50 + x * 60 + y * 20).toFixed(1) / 100, fy = +(50 + y * 40).toFixed(1) / 100;
+    put(foilEl, 'transform', `translate3d(${(-2 * W * fx).toFixed(2)}px,${(-2 * H * fy).toFixed(2)}px,0)`);
     if (!heroHeld && !swipeLock && now - heroLetGo > 700) {
-      s.transition = 'none';
-      s.transform = `perspective(800px) rotateX(${(-y * 4).toFixed(2)}deg) rotateY(${(x * 5).toFixed(2)}deg)`;
-    }
+      const tf = `perspective(800px) rotateX(${(-y * 4).toFixed(2)}deg) rotateY(${(x * 5).toFixed(2)}deg)`;
+      if (s.transition !== 'none') s.transition = 'none';
+      if (T.tf !== tf || !s.transform) { T.tf = tf; s.transform = tf; }
+    } else T.tf = '';
     const moving = Math.abs(T.vx) + Math.abs(T.vy) > .003 || Math.abs(T.ax - T.x) + Math.abs(T.ay - T.y) > .003;
     T.raf = moving && live() ? requestAnimationFrame(tick) : 0;
   }
 })();
 
+/* A swipe that starts at the very edge may be Android's back gesture. The app waits a little longer before
+   moving anything for those, so the system can claim the touch first (it then cancels it) without the screen twitching. */
+const EDGE = 28, EDGE_WAIT = 44;
+const atEdge = x => x < EDGE || x > $('phone').clientWidth - EDGE;
 /* ---- sheets: drag down by the handle/title, or swipe sideways anywhere to close ---- */
 (function sheetGestures(){
   const sbg = $('sbg'), W = () => $('phone').clientWidth, EASE = 'cubic-bezier(.22,1,.36,1)';
-  let sh = null, axis = null, x0 = 0, y0 = 0, dx = 0, dy = 0, handle = false, samples = [], eat = false, raf = 0;
+  let sh = null, axis = null, x0 = 0, y0 = 0, dx = 0, dy = 0, handle = false, samples = [], eat = false, raf = 0, edge = false;
   document.addEventListener('click', e => { if (eat) { e.stopPropagation(); e.preventDefault(); } }, true);
   function start(el, x, y, target){
     if (sh || !el.classList.contains('on') || target.closest('input,select,textarea')) return;
-    sh = el; x0 = x; y0 = y; dx = dy = 0; axis = null; handle = !!target.closest('.grab, h2');
+    sh = el; x0 = x; y0 = y; dx = dy = 0; axis = null; handle = !!target.closest('.grab, h2'); edge = atEdge(x);
     samples = [{x, t: performance.now()}];
   }
   function paint(){
@@ -1101,7 +1117,7 @@ hero.addEventListener('pointercancel', heroRelease);
     dx = x - x0; dy = y - y0;
     samples.push({x, t: performance.now()}); if (samples.length > 5) samples.shift();
     if (!axis) {
-      if (Math.hypot(dx, dy) < 8) return;
+      if (Math.hypot(dx, dy) < (edge ? EDGE_WAIT : 8)) return;
       if (Math.abs(dx) > Math.abs(dy) * 1.1) axis = 'x';
       else if (handle && dy > 0) axis = 'y';
       else { sh = null; return; }               // vertical: let the sheet scroll
@@ -1110,11 +1126,17 @@ hero.addEventListener('pointercancel', heroRelease);
     }
     if (!raf) raf = requestAnimationFrame(paint);
   }
-  function end(){
+  function end(e){
     if (!sh) return;
     const el = sh; sh = null;
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
     if (!axis) return;
+    if (e && e.type === 'touchcancel') {                // the phone's back gesture took the touch: put the sheet back, Back closes it
+      $('phone').classList.remove('sheet-drag'); $('phone').style.removeProperty('--sd');
+      sbg.style.transition = ''; sbg.style.opacity = '';
+      el.style.transition = ''; el.style.transform = ''; el.style.opacity = '';
+      return;
+    }
     eat = true; setTimeout(() => { eat = false; }, 120);
     $('phone').classList.remove('sheet-drag'); $('phone').style.removeProperty('--sd');
     const s0 = samples[0], s1 = samples[samples.length - 1], v = (s1.x - s0.x) / Math.max(1, s1.t - s0.t);
@@ -1159,7 +1181,9 @@ hero.addEventListener('pointercancel', heroRelease);
     el.appendChild(d); setTimeout(() => d.remove(), 600);
   }, {passive: true});
 })();
+let swipeAbort = () => {};
 function goBack(){
+  swipeAbort();
   if (obStep === 3 && !welcoming) { backToName(); return true; }
   if (sheetOpen()) { closeSheet(); return true; }
   if (tab === 'detail') { showTab('cards'); return true; }
@@ -1384,7 +1408,20 @@ async function finishOnboarding(){
      painted once per frame, then settle with a spring-like ease. Home <-> Cards, and
      Card detail -> Cards (either direction). */
   const phone = $('phone'), ind = $('ind'), EASE = 'cubic-bezier(.22,1,.36,1)', DUR = 340;
-  let phase = 'idle', sx = 0, sy = 0, dx = 0, from = null, cur = null, nbName = null, nb = null, W = 0, raf = 0, samples = [], suppress = false;
+  let phase = 'idle', sx = 0, sy = 0, dx = 0, from = null, cur = null, nbName = null, nb = null, W = 0, raf = 0, samples = [], suppress = false, edge = false, settleT = 0;
+  // Back (key or gesture) arriving mid-swipe: put both screens straight back at once, so Back's own move is the only one
+  swipeAbort = () => {
+    if (phase === 'idle' || phase === 'skip' || phase === 'wait') { if (phase !== 'idle') phase = 'idle'; swipeLock = false; return; }
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    clearTimeout(settleT); settleT = 0;
+    [cur, nb].forEach(el => { if (el) { el.style.transition = 'none'; el.style.transform = ''; } });
+    const c = cur, n = nb;
+    if (n) n.classList.remove('peek');
+    phone.classList.remove('swiping');
+    pillGlide(from in POS ? POS[from] : 1);
+    requestAnimationFrame(() => { [c, n].forEach(el => { if (el) el.style.transition = ''; }); });
+    phase = 'idle'; swipeLock = false; nb = null; nbName = null;
+  };
   const welcomeOpen = () => { const w = $('welcome'); return !!w && w.style.display === 'block'; };
   document.addEventListener('click', e => { if (suppress) { e.stopPropagation(); e.preventDefault(); } }, true);
   const POS = {home: 0, cards: 1, subs: 2};
@@ -1395,7 +1432,7 @@ async function finishOnboarding(){
     if (phase !== 'idle' || !(tab in POS || tab === 'detail')) return;
     if (busy || sheetOpen() || $('splash') || welcomeOpen()) return;
     if (target && target.closest && target.closest('input,select,textarea,.nav')) return;
-    sx = x; sy = y; dx = 0; from = tab; cur = $(tab); nbName = null; nb = null; phase = 'wait';
+    sx = x; sy = y; dx = 0; from = tab; cur = $(tab); nbName = null; nb = null; phase = 'wait'; edge = atEdge(x);
     samples = [{x, t: performance.now()}];
   }
   function swapNeighbour(n){
@@ -1420,7 +1457,7 @@ async function finishOnboarding(){
     samples.push({x, t: performance.now()}); if (samples.length > 5) samples.shift();
     if (phase === 'wait') {
       const dy = y - sy;
-      if (Math.hypot(dx, dy) < 8) return;
+      if (Math.hypot(dx, dy) < (edge ? EDGE_WAIT : 8)) return;
       if (Math.abs(dx) < Math.abs(dy) * 0.9) { phase = 'skip'; return; }
       phase = 'swipe'; swipeLock = true; W = phone.clientWidth;
       phone.classList.add('swiping');
@@ -1429,7 +1466,7 @@ async function finishOnboarding(){
     }
     if (!raf) raf = requestAnimationFrame(paint);
   }
-  function gEnd(){
+  function gEnd(e){
     if (phase !== 'swipe') { phase = 'idle'; swipeLock = false; return; }
     phase = 'settle';
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
@@ -1437,7 +1474,8 @@ async function finishOnboarding(){
     suppress = true; setTimeout(() => { suppress = false; }, 160);
     const s0 = samples[0], s1 = samples[samples.length - 1], v = (s1.x - s0.x) / Math.max(1, s1.t - s0.t);
     const d = Math.sign(dx);
-    const commit = !!nb && (Math.abs(dx) > W * .3 || (Math.abs(v) > .4 && Math.sign(v) === d));
+    // a cancelled touch (the phone's back gesture took over) springs back and never changes tab; Back does the rest
+    const commit = !(e && e.type === 'touchcancel') && !!nb && (Math.abs(dx) > W * .3 || (Math.abs(v) > .4 && Math.sign(v) === d));
     // finish faster when flung, so the motion keeps the finger's momentum
     const rest = commit ? W - Math.abs(dx) : Math.abs(dx);
     const dur = Math.round(Math.max(180, Math.min(DUR, Math.abs(v) > .4 ? rest / Math.abs(v) * 1.6 : DUR)));
@@ -1448,7 +1486,8 @@ async function finishOnboarding(){
     else { setX(cur, 0); if (nb) setX(nb, -d * W); }
     if (from in POS) pillGlide(commit && nbName in POS ? POS[nbName] : POS[from]);
     const c = cur, n = nb, target = commit ? nbName : from;
-    setTimeout(() => {
+    settleT = setTimeout(() => {
+      settleT = 0;
       [c, n].forEach(el => { if (el) { el.style.transition = 'none'; el.style.transform = ''; } });
       if (n) n.classList.remove('peek');
       if (target !== tab) showTab(target);
