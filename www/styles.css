@@ -176,6 +176,35 @@ input,select{width:100%;padding:13px 14px;border:1px solid var(--line);border-ra
 #welcome.leaving .w-box{background:transparent;border-color:transparent;box-shadow:none}
 #welcome.leaving #w-name{color:transparent;caret-color:transparent}
 @media (prefers-reduced-motion:reduce){.w-orb,.w-hello{animation:none !important}}
+/* welcome step 2: starting balance */
+#welcome.s3 #w-step2{opacity:0;transform:translateY(-10px);pointer-events:none;transition:opacity .4s ease,transform .5s cubic-bezier(.2,.8,.2,1)}
+#w-step3{justify-content:flex-start;padding:calc(env(safe-area-inset-top,0px) + 40px) 24px calc(env(safe-area-inset-bottom,0px) + 22px);pointer-events:none}
+#welcome.s3 #w-step3{pointer-events:auto}
+#w-step3 .w3{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
+#welcome.s3 #w-step3 .w3{opacity:1;transform:none;pointer-events:auto}
+#welcome.s3 #w-step3 .k3{transition-delay:.15s}
+#welcome.s3 #w-step3 .w-ask3{transition-delay:.45s}
+#welcome.s3 #w-step3 .w-amt{transition-delay:.55s}
+#welcome.s3 #w-step3 .w-hint{transition-delay:.62s}
+#welcome.s3 #w-step3 .w-pad{transition-delay:.7s}
+#welcome.s3 #w-step3 .w-continue{transition-delay:.8s}
+#welcome.done3 #w-step3 .w3{opacity:0;transform:translateY(-6px);transition-delay:0s;transition-duration:.4s;pointer-events:none}
+.k3{margin-top:auto;margin-bottom:6px}.k3 i{width:24px}
+.w-hi{font-family:Georgia,serif;font-size:34px;line-height:normal;color:var(--ink);min-height:1.2em;margin:4px 0 10px}
+#w-hiname{visibility:hidden}
+.w-ask3{font-size:21px;max-width:290px;margin-bottom:22px}
+.w-amt{font-family:Georgia,serif;font-size:46px;line-height:normal;letter-spacing:-.02em;white-space:nowrap;font-synthesis:none;color:#3d3226}
+.w-amt::after{content:"";display:inline-block;width:2px;height:.72em;background:var(--gold);margin-left:5px;vertical-align:-.04em;animation:wBlink 1s steps(1) infinite}
+.w-amt.zero .n{opacity:.38}
+.w-amt .dec{opacity:.38}.w-amt .dec.on{opacity:.7}
+#welcome.done3 .w-amt::after{display:none}
+@keyframes wBlink{50%{opacity:0}}
+#w-step3 .w-hint{margin-top:8px}
+.w-pad{margin-top:auto;padding-top:28px;width:100%;max-width:340px;gap:10px}
+.w-pad button{padding:13px 0;display:grid;place-items:center}
+#w-step3 .w-continue{max-width:340px}
+#home.measure > *{transition:none !important}
+@media (prefers-reduced-motion:reduce){.w-amt::after{animation:none}}
 .name-fly{position:absolute;z-index:120;font-family:Georgia,"Times New Roman",serif;font-size:34px;color:var(--ink);white-space:nowrap;transform-origin:0 0;pointer-events:none;margin:0;line-height:normal}
 .pad button,.circ,.dark,.light,.submit,.w-continue,.remove,.nav button{touch-action:manipulation}
 button{transition:transform .2s cubic-bezier(.2,.8,.2,1),background-color .25s ease,opacity .25s ease,filter .2s ease}

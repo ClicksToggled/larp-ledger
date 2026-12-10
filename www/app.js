@@ -1116,6 +1116,7 @@ hero.addEventListener('pointercancel', heroRelease);
   }, {passive: true});
 })();
 function goBack(){
+  if (obStep === 3 && !welcoming) { backToName(); return true; }
   if (sheetOpen()) { closeSheet(); return true; }
   if (tab === 'detail') { showTab('cards'); return true; }
   if (tab === 'subd') { closeSubDetail(); return true; }
@@ -1168,17 +1169,53 @@ function keyboardDown(inp){
     setTimeout(finish, 600);
   });
 }
+// a copy of some text laid over `x,y` (phone coords) at font size `fs`
+function textCopy(html, fs, x, y, color){
+  const el = document.createElement('div');
+  el.className = 'name-fly'; el.innerHTML = html;
+  el.style.fontSize = fs + 'px'; el.style.left = x + 'px'; el.style.top = y + 'px';
+  if (color) el.style.color = color;
+  $('phone').appendChild(el);
+  return el;
+}
+// glide a copy so its top-left lands on rect `to`, scaled to font size `tfs`
+function glideTo(el, fs, to, tfs, dur, delay){
+  const pr = $('phone').getBoundingClientRect();
+  const dx = to.left - pr.left - parseFloat(el.style.left), dy = to.top - pr.top - parseFloat(el.style.top);
+  if (!dur || !el.animate) { el.style.transform = `translate3d(${dx}px,${dy}px,0) scale(${tfs / fs})`; return Promise.resolve(); }
+  return el.animate([{transform: 'translate3d(0,0,0)'}, {transform: `translate3d(${dx}px,${dy}px,0) scale(${tfs / fs})`}],
+    {duration: dur, delay: delay || 0, easing: 'cubic-bezier(.45,0,.15,1)', fill: 'forwards'}).finished;
+}
+// where an element on Home will sit once Home has finished coming in
+function finalRect(el){
+  const home = $('home');
+  if (!home.classList.contains('pre')) return el.getBoundingClientRect();
+  home.classList.add('measure'); home.classList.remove('pre');
+  const r = el.getBoundingClientRect();
+  home.classList.add('pre'); void home.offsetWidth; home.classList.remove('measure');
+  return r;
+}
+// swap a copy for the real element in one frame, so nothing dims
+function land(copy, real){
+  real.style.transition = 'none';
+  real.classList.remove('hide'); real.style.visibility = 'visible';
+  void real.offsetWidth;
+  copy.remove();
+  requestAnimationFrame(() => { real.style.transition = ''; });
+}
+
+/* ---- step 1 -> step 2: the name rises into "Nice to meet you" ---- */
+let obStep = 1, obAmt = '';
 async function finishWelcome(){
   const name = $('w-name').value.trim();
-  if (!name || welcoming) return;
+  if (!name || welcoming || obStep !== 1) return;
   welcoming = true;
   state.name = name; save();
   applyName(name);
-  const wel = $('welcome'), phone = $('phone'), inp = $('w-name'), layer = $('w-step2');
-  const reduce = reducedMotion();
-  wel.classList.remove('ready');                       // Continue steps back at once
+  const wel = $('welcome'), inp = $('w-name'), layer = $('w-step2'), reduce = reducedMotion();
+  wel.classList.remove('ready');
 
-  // 1. keyboard down; slide the form from where it was to where it settles
+  // keyboard down first; slide the form from where it was to where it settles
   const before = inp.getBoundingClientRect().top;
   await keyboardDown(inp);
   const shift = before - inp.getBoundingClientRect().top;
@@ -1190,47 +1227,112 @@ async function finishWelcome(){
     layer.style.transform = 'translate3d(0,0,0)';
     await wait(380);
   }
+  layer.style.transition = ''; layer.style.transform = '';
   await nextFrame();
 
-  // 2. lay a copy exactly over the typed text, then dissolve everything else
-  const pr = phone.getBoundingClientRect(), ir = inp.getBoundingClientRect(), cs = getComputedStyle(inp);
-  const fs = parseFloat(cs.fontSize) || 24;
-  const fly = document.createElement('div');
-  fly.className = 'name-fly'; fly.textContent = name;
-  fly.style.fontSize = fs + 'px';
-  phone.appendChild(fly);
-  const fh = fly.getBoundingClientRect().height;
-  const sx = ir.left - pr.left + parseFloat(cs.paddingLeft || 0);
-  const sy = ir.top - pr.top + (ir.height - fh) / 2;
-  fly.style.left = sx + 'px'; fly.style.top = sy + 'px';
-  wel.classList.add('leaving');                         // hides the input's own text in the same frame
+  // set up step 2 before anything moves
+  const hn = $('w-hiname'); hn.textContent = name;
+  obAmt = state.savings > 0 ? String(state.savings) : ''; obRender();
+  $('w-amt').style.color = getComputedStyle($('bal')).color;
 
-  // 3. glide into the name's place on Home
-  const un = $('uname'), tr = un.getBoundingClientRect();
-  const scale = parseFloat(getComputedStyle(un).fontSize) / fs;
-  const dx = tr.left - pr.left - sx, dy = tr.top - pr.top - sy;
-  const FLY = reduce ? 0 : 950;
-  await wait(reduce ? 0 : 140);
-  fly.style.transition = `transform ${FLY}ms cubic-bezier(.45,0,.15,1)`;
-  fly.style.transform = `translate3d(${dx}px,${dy}px,0) scale(${scale})`;
-  // the welcome ground clears behind the name while it travels
+  const pr = $('phone').getBoundingClientRect(), ir = inp.getBoundingClientRect(), cs = getComputedStyle(inp);
+  const fs = parseFloat(cs.fontSize) || 24;
+  const copy = textCopy(esc(name), fs, 0, 0);
+  const fh = copy.getBoundingClientRect().height;
+  copy.style.left = (ir.left - pr.left + parseFloat(cs.paddingLeft || 0)) + 'px';
+  copy.style.top = (ir.top - pr.top + (ir.height - fh) / 2) + 'px';
+  inp.style.opacity = '0';                              // same frame the copy appears
+  wel.classList.add('s3');                              // the name form leaves, step 2 comes in
+  await glideTo(copy, fs, hn.getBoundingClientRect(), parseFloat(getComputedStyle(hn).fontSize), reduce ? 0 : 760, reduce ? 0 : 80);
+  land(copy, hn);
+  obStep = 3; welcoming = false;
+}
+
+/* ---- step 2: the number pad ---- */
+(function obPad(){
+  const pad = $('w-pad'); if (!pad) return;
+  const del = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H9l-6 7 6 7h12z"/><path d="M17 9l-5 6M12 9l5 6"/></svg>';
+  ['1','2','3','4','5','6','7','8','9','.','0','del'].forEach(k => {
+    const b = document.createElement('button'); b.type = 'button';
+    b.innerHTML = k === 'del' ? del : k; b.setAttribute('aria-label', k === 'del' ? 'Delete' : k === '.' ? 'Decimal point' : k);
+    b.addEventListener('click', () => obKey(k));
+    pad.appendChild(b);
+  });
+  $('w-go3').addEventListener('click', () => finishOnboarding());
+})();
+function obKey(k){
+  let s = obAmt;
+  if (k === 'del') s = s.slice(0, -1);
+  else if (k === '.') { if (s.includes('.')) return; s = (s || '0') + '.'; }
+  else {
+    if (s.includes('.') && s.split('.')[1].length >= 2) return;
+    if (s.replace('.', '').length >= 12) return;
+    s = s === '0' ? k : s + k;
+  }
+  obAmt = s; obRender();
+}
+function obRender(){
+  const s = obAmt, dot = s.includes('.'), [i, d] = s.split('.');
+  const n = i ? Number(i).toLocaleString('en-US') : '0';
+  const el = $('w-amt');
+  el.innerHTML = `<span class="cur">LKR</span> <span class="n">${n}</span><span class="dec${dot ? ' on' : ''}">.${dot ? (d || '') : '00'}</span>`;
+  const v = parseFloat(s) || 0;
+  el.classList.toggle('zero', !v);
+  $('w-go3').textContent = v ? 'Continue' : 'Skip for now';
+  let f = 46; el.style.fontSize = f + 'px';
+  const max = $('w-step3').clientWidth - 48;
+  while (el.scrollWidth > max && f > 24) { f -= 1; el.style.fontSize = f + 'px'; }
+}
+function backToName(){
+  const wel = $('welcome'), inp = $('w-name');
+  obStep = 1; wel.classList.remove('s3');
+  $('w-hiname').style.visibility = 'hidden';
+  inp.style.opacity = '';
+  wel.classList.toggle('ready', inp.value.trim().length > 0);
+  setTimeout(() => { try { inp.focus({preventScroll: true}); } catch(e){} }, 350);
+}
+
+/* ---- step 2 -> Home: the name and the amount both glide into place ---- */
+async function finishOnboarding(){
+  if (welcoming || obStep !== 3) return;
+  welcoming = true;
+  const wel = $('welcome'), phone = $('phone'), reduce = reducedMotion(), D = reduce ? 0 : 1;
+  const v = r2(parseFloat(obAmt) || 0), setBal = v > 0 && v <= MAXAMT;
+  if (setBal) state.savings = v;
+  save();
+  shownBal = state.savings; refreshAll();              // Home shows the final figure, no roll
+
+  const un = $('uname'), bal = $('bal'), hn = $('w-hiname'), am = $('w-amt');
+  const tN = finalRect(un), tB = finalRect(bal);
+  const pr = phone.getBoundingClientRect();
+  const hr = hn.getBoundingClientRect(), hfs = parseFloat(getComputedStyle(hn).fontSize);
+  const nc = textCopy(esc(state.name), hfs, hr.left - pr.left, hr.top - pr.top);
+  hn.style.visibility = 'hidden';
+  let ac = null, afs = 0;
+  if (setBal) {
+    am.innerHTML = balHTML(state.savings);              // the exact text Home will show
+    const ar = am.getBoundingClientRect(); afs = parseFloat(am.style.fontSize) || 46;
+    ac = textCopy(am.innerHTML, afs, ar.left - pr.left, ar.top - pr.top, getComputedStyle(bal).color);
+    ac.style.letterSpacing = '-.02em';
+    am.style.visibility = 'hidden'; bal.style.visibility = 'hidden';
+  }
+  wel.classList.add('done3');                           // question, pad and button step away
+
+  const fN = glideTo(nc, hfs, tN, parseFloat(getComputedStyle(un).fontSize), 950 * D, 120 * D);
+  const fA = ac ? glideTo(ac, afs, tB, parseFloat(getComputedStyle(bal).fontSize), 1250 * D, 380 * D) : null;
   wel.style.transition = `opacity ${reduce ? 200 : 700}ms ease ${reduce ? 0 : 260}ms`;
   wel.style.opacity = '0';
-  setTimeout(() => $('home').classList.remove('pre'), reduce ? 0 : 420);   // greeting, card, rows follow in turn
+  setTimeout(() => $('home').classList.remove('pre'), 420 * D);   // greeting, card, rows follow in turn
 
-  // 4. land: the real name appears in the very frame the copy goes
-  await wait(FLY + 30);
-  un.style.transition = 'none';
-  un.classList.remove('hide');
-  void un.offsetWidth;
-  fly.remove();
-  await nextFrame(); un.style.transition = '';
+  await fN; land(nc, un);
   const av = $('avatar');
   if (!reduce && av.animate) av.animate([{transform: 'scale(.4)', opacity: 0}, {transform: 'scale(1.08)', opacity: 1, offset: .6}, {transform: 'none', opacity: 1}], {duration: 520, easing: 'cubic-bezier(.34,1.56,.64,1)'});
   const nav = document.querySelector('.nav');
   nav.style.transition = 'opacity .8s ease';
   phone.classList.remove('intro');
-  setTimeout(() => { wel.remove(); nav.style.transition = ''; }, 1200);
+  if (fA) { await fA; land(ac, bal); fitBal(); }
+  setTimeout(() => { wel.remove(); nav.style.transition = ''; }, 900);
+  obStep = 0;
 }
 
 (function swipeNav(){
