@@ -177,11 +177,14 @@ input,select{width:100%;padding:13px 14px;border:1px solid var(--line);border-ra
 #welcome.leaving #w-name{color:transparent;caret-color:transparent}
 @media (prefers-reduced-motion:reduce){.w-orb,.w-hello{animation:none !important}}
 /* welcome step 2: starting balance */
-#welcome.s3 #w-step2{opacity:0;transform:translateY(-10px);pointer-events:none;transition:opacity .4s ease,transform .5s cubic-bezier(.2,.8,.2,1)}
+#welcome.s3 #w-step2{opacity:0;transform:translateY(-14px);pointer-events:none;transition:opacity .35s ease,transform .5s cubic-bezier(.2,.8,.2,1)}
+#welcome:not(.s3) #w-step2{transition:opacity .5s ease .15s,transform .6s cubic-bezier(.2,.8,.2,1) .15s}
 #w-step3{justify-content:flex-start;padding:calc(env(safe-area-inset-top,0px) + 40px) 24px calc(env(safe-area-inset-bottom,0px) + 22px);pointer-events:none}
 #welcome.s3 #w-step3{pointer-events:auto}
-#w-step3 .w3{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
-#welcome.s3 #w-step3 .w3{opacity:1;transform:none;pointer-events:auto}
+#welcome #w-step3 .w3{opacity:0;transform:translateY(14px);pointer-events:none;transition:opacity .45s ease,transform .6s cubic-bezier(.2,.8,.2,1)}
+#welcome:not(.s3) #w-step3{visibility:hidden;transition:visibility 0s .5s}
+#welcome.s3 #w-step3{visibility:visible;transition:none}
+#welcome.s3 #w-step3 .w3{opacity:1;transform:none;pointer-events:auto;transition:opacity .6s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
 #welcome.s3 #w-step3 .k3{transition-delay:.15s}
 #welcome.s3 #w-step3 .w-ask3{transition-delay:.45s}
 #welcome.s3 #w-step3 .w-amt{transition-delay:.55s}
