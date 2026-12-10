@@ -68,6 +68,14 @@ html{height:100%}
 .sheet-bg.on{opacity:1;pointer-events:auto}
 .sheet{position:absolute;z-index:60;left:0;right:0;bottom:0;height:72%;background:var(--bg);border-radius:28px 28px 0 0;padding:22px 22px calc(30px + env(safe-area-inset-bottom,0px));transform:translateY(calc(100% + 120px));transition:transform .35s cubic-bezier(.2,.8,.2,1);overflow-y:auto}
 .sheet.on{transform:translateY(0)}
+/* Sheets, their backdrop and each sheet's items keep their own GPU layers for good. Before, the browser made these
+   layers when a sheet started to slide or its items started to fade in, and dropped them again when that ended. Each
+   time, a patch of the sheet could go one frame with nothing drawn in it, and whatever lay behind (the card's Income
+   and Expense buttons, the activity rows, the bottom bar) flashed through on top. The splash gets the same treatment. */
+.sheet{will-change:transform}.sheet-bg{will-change:opacity}.sheet>*{will-change:transform,opacity}
+/* The same for each screen's sections (the card, the activity list, headings): they slide in when the app opens and
+   on every tab switch, and the browser used to drop their layer the moment that ended, blanking the list for a frame. */
+.screen>*{will-change:transform,opacity}
 .grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 16px}
 .sheet h2{font-family:Georgia,serif;font-weight:400;font-size:22px;margin-bottom:12px}
 input,select{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface-2);font-size:16px;color:var(--ink);margin:6px 0 14px;font-family:inherit}
@@ -102,7 +110,7 @@ input,select{width:100%;padding:13px 14px;border:1px solid var(--line);border-ra
 .empty{display:none;font-size:14px;color:var(--ink-soft);text-align:center;padding:40px 16px;border:1px dashed var(--line);border-radius:20px;margin-top:8px}
 .remove{display:block;margin:18px auto 0;background:none;border:0;color:var(--gold-deep);font-size:13px;cursor:pointer;padding:10px;font-family:inherit}
 .name{display:inline-block}
-#splash{position:absolute;inset:0;z-index:200;background:#0E0B08;overflow:hidden;-webkit-mask-image:linear-gradient(to bottom,transparent 0%,transparent 33.34%,#000 66.67%,#000 100%);mask-image:linear-gradient(to bottom,transparent 0%,transparent 33.34%,#000 66.67%,#000 100%);-webkit-mask-size:100% 300%;mask-size:100% 300%;-webkit-mask-position:0 100%;mask-position:0 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+#splash{position:absolute;inset:0;z-index:200;will-change:transform;background:#0E0B08;overflow:hidden;-webkit-mask-image:linear-gradient(to bottom,transparent 0%,transparent 33.34%,#000 66.67%,#000 100%);mask-image:linear-gradient(to bottom,transparent 0%,transparent 33.34%,#000 66.67%,#000 100%);-webkit-mask-size:100% 300%;mask-size:100% 300%;-webkit-mask-position:0 100%;mask-position:0 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
 .sp-dark,.sp-grad,.sp-bloom,.sp-svg{position:absolute;inset:0;opacity:0;will-change:opacity,transform}
 .sp-dark{background:radial-gradient(ellipse at 50% 45%,#2a2015 0%,#17120b 70%)}
 .sp-grad{background:linear-gradient(180deg,#F2E2AE 0%,#E6CB80 30%,#CDA458 58%,#A47E38 82%,#6E5224 100%)}
