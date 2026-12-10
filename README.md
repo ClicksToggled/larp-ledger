@@ -8,7 +8,7 @@
 
 <sub>A personal build: made for my own phone, my own money in LKR, and nobody else's servers.</sub>
 
-**[Download the latest APK](https://github.com/ClicksToggled/larp-ledger/releases/latest)** · current version **1.7**
+**[Download the latest APK](https://github.com/ClicksToggled/larp-ledger/releases/latest)** · current version **1.8**
 
 <br />
 
@@ -83,7 +83,7 @@ The whole UI is three plain files in [`www/`](www): `index.html` (markup), `styl
 
 ---
 
-## ✦ What's new in 1.7
+## ✦ What's new in 1.8
 
 Everything since 1.4, which was the last full release:
 
@@ -92,7 +92,7 @@ Everything since 1.4, which was the last full release:
 | **1.5** | **Bank SMS (HNB).** Transaction alerts become expenses and income, and the balance follows the one HNB reports. |
 | **1.6** | **Subscriptions tab** with renewal reminders, **Update automatically** for bank SMS, and **Options → Clear everything**. |
 | **1.7** | **Motion throughout:** the balance rolls to new values, new rows glow in, HNB alerts arrive as a pill that becomes the row, sheets lift with depth, buttons ripple, and messages appear as a status pill. **Spending pace** on the balance card, compared with the same day last month. **A page for each subscription.** **Tab switching** on a spring that copes with fast taps. **A two-step welcome**: your name, then your starting balance, both gliding into place on Home. |
-| **1.8 (beta)** | **Card critter**, a new app icon and mascot, in every theme's colours. |
+| **1.8** | **Card critter**, a new app icon and mascot: a bank card with ears, in every theme's colours. |
 
 ## ✦ Features
 
