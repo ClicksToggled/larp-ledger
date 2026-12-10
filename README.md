@@ -8,6 +8,8 @@
 
 <sub>A personal build: made for my own phone, my own money in LKR, and nobody else's servers.</sub>
 
+**[Download the latest APK](https://github.com/ClicksToggled/larp-ledger/releases/latest)** · current version **1.7**
+
 <br />
 
 [![Platform](https://img.shields.io/badge/platform-Android%207.0%2B%20(API%2024)-3DDC84?style=flat-square&logo=android&logoColor=white)](#-local-setup--build)
@@ -37,6 +39,8 @@ Larp Ledger does just that:
 - **Savings balance**, plus a bar for how much of it went out **this calendar month**.
 - **Income and expenses**, each expense optionally tagged to one of my cards (by last four digits).
 - **A card wallet** that holds only network, bank, last four digits and the bank's hotline. No full numbers, no CVV.
+- **Subscriptions** with their next charge date and a reminder before each renewal.
+- **HNB bank SMS** turned into transactions automatically, read only on the phone.
 - **Everything stays on the phone.** The app makes no network requests, and the data is written to two separate stores so a WebView wipe doesn't take it with it.
 
 The whole UI is three plain files in [`www/`](www): `index.html` (markup), `styles.css` (styles and the nine themes) and `app.js` (logic), with no framework and no bundler. [Capacitor 8](https://capacitorjs.com) wraps it as a native Android app.
@@ -75,14 +79,24 @@ The whole UI is three plain files in [`www/`](www): `index.html` (markup), `styl
 | **Motion (v1.7)** | The balance **rolls digit by digit** to its new value while the difference floats off the card. New activity rows slide in with a short gold glow. An HNB alert that arrives while Home is open drops in as a dark pill showing who and how much, travels down into Recent activity and becomes the row, tagged *From HNB SMS* for a few seconds. The spending bar fills from zero when Home opens, with a **marker for what you'd spent by this day last month**, the overshoot past it in rust and a line saying how far ahead or behind you are. Sheets rise on a spring while the screen behind sinks back and darkens, their rows following a beat apart; dragging the handle reverses it with your finger. Tabs: the nav pill stretches toward the new tab, pages slide in from that side with their blocks staggered, and the icon hops. Buttons and rows squish, ripple from the touch point and spring back. Messages grow out of a small pill at the top with a drawn icon (tick, bell, bank or warning) and a timer line; swipe up to dismiss. Everything respects *Reduce motion*. |
 | **Options → Clear everything** | Two-tap confirm, then removes every copy of the data on the phone (main and backup slots, the native mirror, queued SMS, scheduled reminders) and starts again at the welcome screen. SMS messages themselves are untouched. |
 | **Cards wallet** | Cards stack 40 px apart and **spread to 110 px as you scroll**. Drag the front card **down** to send it to the back, or drag a back card **up** to bring it forward. Tap a card to open its detail screen. |
-| **Navigation** | Floating pill nav (Home / Cards / Subscriptions) with a sliding indicator on a springy `cubic-bezier(.34,1.4,.64,1)` curve. **Swipe horizontally** to switch tabs. Both screens move 1:1 with your finger, side by side, and the nav indicator follows. Release past 30% of the width, or flick, to commit. The settle animation's speed matches your flick. At an edge the screen rubber-bands. A card's detail screen swipes back to Cards. The Android **back button** closes a sheet, then goes Detail → Cards, Cards or Subscriptions → Home, then exits. |
+| **Navigation** | Floating pill nav (Home / Cards / Subscriptions). Tabs switch as your finger lands. The indicator's two edges each ride a spring, the leading one stiffer, so it stretches across on the way and pulls its tail in when it arrives; a new tap mid-flight retargets it from where it is at the same speed, so rapid taps never snap or restart it. During a fast run of taps pages simply slide, without the staggered entrance. **Swipe horizontally** to switch tabs. Both screens move 1:1 with your finger, side by side, and the nav indicator follows. Release past 30% of the width, or flick, to commit. The settle animation's speed matches your flick. At an edge the screen rubber-bands. A card's detail screen swipes back to Cards. The Android **back button** closes a sheet, then goes Detail → Cards, Cards or Subscriptions → Home, then exits. |
 
 ---
+
+## ✦ What's new in 1.7
+
+Everything since 1.4, which was the last full release:
+
+| Version | Added |
+|---|---|
+| **1.5** | **Bank SMS (HNB).** Transaction alerts become expenses and income, and the balance follows the one HNB reports. |
+| **1.6** | **Subscriptions tab** with renewal reminders, **Update automatically** for bank SMS, and **Options → Clear everything**. |
+| **1.7** | **Motion throughout:** the balance rolls to new values, new rows glow in, HNB alerts arrive as a pill that becomes the row, sheets lift with depth, buttons ripple, and messages appear as a status pill. **Spending pace** on the balance card, compared with the same day last month. **A page for each subscription.** **Tab switching** on a spring that copes with fast taps. **A two-step welcome**: your name, then your starting balance, both gliding into place on Home. |
 
 ## ✦ Features
 
 - **One balance, real arithmetic.** Amounts are rounded to 2 decimals and capped at 1 trillion. Expenses subtract and incomes add. Editing or deleting an entry reverses its effect exactly.
-- **Monthly spend bar.** *Spent this month* sums the current month's expenses. The bar fills to `spent / (savings + spent)`.
+- **Monthly spend bar.** *Spent this month* sums the current month's expenses. A thin marker shows what you'd spent by the same day and time last month, the stretch past it turns rust, and a line underneath says how much more or less that is (hidden until there's a previous month to compare). The bar fills to `spent / (savings + spent)`.
 - **Card-linked expenses.** Expenses can reference a card by its last four digits. The wallet supports **Visa** and **Mastercard**, in three rotating card finishes.
 - **Nine themes**, each a full set of CSS custom properties plus per-component overrides:
 
@@ -126,7 +140,7 @@ The whole UI is three plain files in [`www/`](www): `index.html` (markup), `styl
 
 | Layer | What's used | Where |
 |---|---|---|
-| **UI** | Semantic HTML + hand-written CSS (custom properties, layered-gradient "glass" surfaces, 3D transforms, CSS transitions) and the Web Animations API for the intro splash. No framework, no build step. | [`www/index.html`](www/index.html) |
+| **UI** | Semantic HTML + hand-written CSS (custom properties, layered-gradient "glass" surfaces, 3D transforms, CSS transitions) and the Web Animations API for the intro splash and the shared-element flights (welcome name and balance, subscription folders, SMS arrivals). The nav indicator runs on a small spring simulation in `requestAnimationFrame`. Light haptics use `navigator.vibrate` (`VIBRATE` permission). Everything has a *Reduce motion* fallback. No framework, no build step. | [`www/index.html`](www/index.html) |
 | **State management** | One in-memory `state` object (`name`, `savings`, `expenses[]`, `incomes[]`, `cards[]`, `salt`, `pinHash`, `theme`, `savedAt`, `sms` = Bank SMS on/off, linked card, processed SMS ids, `subs[]` = name, amount, cycle, start date, card, reminder). Every action mutates it, calls `save()`, then re-renders with `refreshAll()` / `renderStack()`. | `www/index.html` `<script>` |
 | **Local storage (primary)** | `localStorage` key `finance-tracker-v1`, the previous save in `finance-tracker-v1-backup`, and unreadable data quarantined in `finance-tracker-v1-corrupt`. Every read goes through a `clean()` sanitizer. Calls `navigator.storage.persist()`. | `load()`, `save()`, `clean()` |
 | **Local storage (mirror)** | [`@capacitor/preferences`](https://capacitorjs.com/docs/apis/preferences) `^8.0.1` → Android SharedPreferences (`CapacitorStorage.xml`). On launch, a newer native copy (by `savedAt`) wins and the page reloads with it. | `mirror()`, `nativeRestore()` |
