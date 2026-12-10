@@ -667,3 +667,104 @@ button:active,.dark:active,.submit:active,.w-continue:active{filter:none}
 html[data-theme=forest] .menu-item.danger,html[data-theme=forest] .menu-item.danger small,html[data-theme=shades] .menu-item.danger,html[data-theme=shades] .menu-item.danger small{color:#F0A08A}
 .submit.wipe{background:#A4462F;color:#fff}
 .submit.wipe.armed{background:#7E2E1C}
+
+/* ===== v1.7 motion layer ===== */
+/* 03 sheets with depth: the screen behind sinks back, the sheet springs up, its rows follow */
+.screen{transform-origin:50% 0}
+.phone.sheeted .screen.on{transform:translate3d(0,calc(12px * (1 - var(--sd,0))),0) scale(calc(.93 + .07 * var(--sd,0)));border-radius:28px;filter:brightness(calc(.86 + .14 * var(--sd,0)));transition:transform .5s cubic-bezier(.32,.72,0,1),filter .45s ease,border-radius .45s}
+.phone.sheeted .nav{transform:translateX(-50%) scale(.93);opacity:.6 !important;transition:transform .5s cubic-bezier(.32,.72,0,1),opacity .4s}
+.phone.sheet-drag .screen.on,.phone.sheet-drag .nav{transition:none !important}
+.sheet{bottom:-60px;border-bottom:60px solid transparent;transition:transform .5s cubic-bezier(.3,1.18,.5,1)}
+.sheet:not(.auto){height:calc(72% + 60px)}
+.sheet:not(.on){transition:transform .34s cubic-bezier(.4,0,.6,1)}
+.sheet.on > *{animation:shIn .5s cubic-bezier(.22,1,.36,1) both}
+.sheet.on > :nth-child(2){animation-delay:.05s}.sheet.on > :nth-child(3){animation-delay:.1s}.sheet.on > :nth-child(4){animation-delay:.15s}
+.sheet.on > :nth-child(5){animation-delay:.2s}.sheet.on > :nth-child(6){animation-delay:.25s}.sheet.on > :nth-child(n+7){animation-delay:.3s}
+@keyframes shIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+
+/* 05 press feedback: squish, ripple from the finger, spring back */
+button,.row.lp,.folder,.sec span{transition:transform .42s cubic-bezier(.34,1.56,.64,1),background-color .25s ease,opacity .25s ease,filter .2s ease}
+button:active,.folder:active{transition-duration:.08s}
+.folder:active{transform:scale(.96)}
+.rip-pos{position:relative}.rip-clip{overflow:hidden}
+.rip{position:absolute;border-radius:50%;pointer-events:none;background:currentColor;opacity:.16;transform:scale(0);animation:rip .55s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes rip{to{transform:scale(1);opacity:0}}
+
+/* 04 tab switch: pages arrive from the side you went, their blocks a beat apart */
+.screen{transform:translate3d(60px,0,0)}
+.screen.left{transform:translate3d(-60px,0,0)}
+.screen.on{transform:translate3d(0,0,0)}
+.screen.enter > *{animation:tabIn .6s cubic-bezier(.22,1,.36,1) both}
+.screen.enter > :nth-child(2){animation-delay:.04s}.screen.enter > :nth-child(3){animation-delay:.08s}.screen.enter > :nth-child(4){animation-delay:.12s}.screen.enter > :nth-child(5){animation-delay:.16s}.screen.enter > :nth-child(n+6){animation-delay:.2s}
+@keyframes tabIn{from{opacity:0;transform:translate3d(calc(var(--dir,1) * 34px),0,0)}to{opacity:1;transform:none}}
+.nav button.hop svg{animation:hop .5s cubic-bezier(.34,1.56,.64,1)}
+@keyframes hop{0%{transform:none}35%{transform:translateY(-4px) scale(1.16)}100%{transform:none}}
+
+/* 08 status pill: grows out of a small pill at the top, icon, timer line */
+.toast{display:flex;align-items:center;gap:10px;padding:9px 16px 9px 11px;border-radius:999px;box-shadow:0 12px 28px rgba(30,20,10,.28);pointer-events:none;clip-path:inset(0 calc(50% - 40px) 0 calc(50% - 40px) round 999px);transition:clip-path .45s cubic-bezier(.34,1.3,.64,1),opacity .25s ease;width:max-content;max-width:calc(100% - 40px);white-space:normal}
+.toast.on{clip-path:inset(0 0 0 0 round 999px);pointer-events:auto}
+.toast .ti{flex-shrink:0;width:22px;height:22px;opacity:0;transition:opacity .25s .15s}
+.toast .tt{display:flex;flex-direction:column;line-height:1.3;opacity:0;transition:opacity .25s .12s;min-width:0}
+.toast .tt small{font-size:11px;opacity:.7}
+.toast.on .ti,.toast.on .tt{opacity:1}
+.toast .ti path,.toast .ti circle{stroke-dasharray:40;stroke-dashoffset:40}
+.toast.on .ti path,.toast.on .ti circle{animation:draw .5s .2s ease forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.toast .tl{position:absolute;left:22px;right:22px;bottom:4px;height:2px;border-radius:1px;background:var(--gold);opacity:.75;transform-origin:left;transform:scaleX(0)}
+.toast.on .tl{animation:tline var(--tdur,2.2s) linear forwards}
+@keyframes tline{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+
+/* 01 rolling balance */
+.dg{display:inline-block;height:1.2em;line-height:1.2em;overflow:hidden;vertical-align:bottom}
+.dg > span{display:block;transition:transform .9s cubic-bezier(.22,1,.36,1)}
+.dg > span > i{display:block;font-style:normal;height:1.2em;text-align:center}
+#hero > .bal-chip{position:absolute;z-index:3;right:22px;font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.55);color:#3d3226;pointer-events:none}
+@keyframes rowIn{from{max-height:0;opacity:0;padding-top:0;padding-bottom:0;transform:translateY(-10px)}to{max-height:90px;opacity:1}}
+@keyframes rowGlow{0%,15%{opacity:0}35%{opacity:.5}100%{opacity:0}}
+#recent .row.new{animation:rowIn .6s cubic-bezier(.22,1,.36,1) both}
+#recent .row.new::before{content:'';position:absolute;inset:2px -10px;border-radius:12px;background:var(--gold);opacity:0;animation:rowGlow 1.8s ease .2s;pointer-events:none}
+#recent .row.new.wait{animation:none;max-height:0;opacity:0;padding:0;overflow:hidden}
+.sms-tag{display:inline-block;max-width:120px;overflow:hidden;white-space:nowrap;margin-right:6px;padding:1px 7px;border-radius:999px;background:var(--gold);color:#3d3226;font-size:10px;vertical-align:1px;animation:tagOut .5s ease 5s forwards}
+@keyframes tagOut{to{opacity:0;max-width:0;margin-right:0;padding-left:0;padding-right:0}}
+
+/* 02 SMS arrival pill */
+.arrive{position:absolute;z-index:85;left:16px;right:16px;top:calc(env(safe-area-inset-top,0px) + 16px);display:flex;align-items:center;gap:11px;padding:11px 14px;border-radius:20px;background:#2E2620;color:#F3EBDD;box-shadow:0 14px 30px rgba(20,14,8,.32);pointer-events:none}
+.arrive .hb{flex-shrink:0;width:32px;height:32px;border-radius:10px;background:var(--gold);color:#2E2620;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.arrive .at{display:flex;flex-direction:column;flex:1;min-width:0;font-size:13px;line-height:1.35}
+.arrive .at b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arrive .at small{font-size:11px;opacity:.7}
+.arrive .aa{font-size:14px;font-weight:600;flex-shrink:0}
+
+/* 06 spending pace */
+.bar{position:relative}
+.bar #pace-ov{position:absolute;display:block;height:auto;transform:none;top:0;bottom:0;left:0;width:0;background:#9A4A2E;border-radius:0 6px 6px 0;opacity:0;transition:opacity .4s ease .7s}
+.bar #pace-ov.on{opacity:1}
+.bar #pace-mk{position:absolute;display:block;height:auto;transform:none;top:0;bottom:0;width:2px;margin-left:-1px;border-radius:1px;background:#241E18;opacity:0;transition:opacity .4s ease .5s,left .6s cubic-bezier(.22,1,.36,1)}
+.bar #pace-mk.on{opacity:.85}
+.pace{font-size:12px;font-weight:600;margin-top:6px;min-height:0;opacity:0;transition:opacity .4s ease .6s}
+.pace.on{opacity:.9}
+.pace:empty{display:none}
+
+/* 07 subscription page */
+#subd .sd-head{border-radius:24px;padding:20px;color:#fff;background:linear-gradient(155deg,var(--fc),var(--fd));box-shadow:0 14px 30px rgba(40,30,20,.2);margin-top:14px;min-height:150px;display:flex;flex-direction:column;justify-content:flex-end;gap:4px}
+#subd .sd-head .k{font-size:12px;opacity:.85}
+#subd .sd-head h2{font-family:Georgia,serif;font-weight:400;font-size:30px;line-height:1.15;overflow-wrap:anywhere}
+#subd .sd-head .v{font-size:15px}
+#subd .sd-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 22px}
+#subd .sd-grid div{border-radius:18px;background:var(--surface-2);border:1px solid var(--line);padding:12px 14px;font-size:12px;color:var(--ink-soft)}
+#subd .sd-grid b{display:block;font-weight:400;font-size:17px;color:var(--ink);margin-top:4px}
+#subd .submit{margin-top:18px}
+#subd.hold .sd-head{visibility:hidden}
+#subd:not(.on),#subs.left{transform:none}
+#subd.on > :not(.sd-head):not(.topbar){animation:upIn .55s cubic-bezier(.22,1,.36,1) both}
+#subd.on > :nth-child(3){animation-delay:.12s}#subd.on > :nth-child(4){animation-delay:.18s}#subd.on > :nth-child(5){animation-delay:.22s}#subd.on > :nth-child(6){animation-delay:.26s}
+@keyframes upIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.fly{position:absolute;z-index:70;pointer-events:none;background:linear-gradient(155deg,var(--fc),var(--fd));box-shadow:0 14px 30px rgba(40,30,20,.2)}
+#subs.dim .folders{opacity:.35;transform:scale(.96);transition:opacity .3s,transform .4s cubic-bezier(.22,1,.36,1)}
+#subs .folders{transition:opacity .35s,transform .45s cubic-bezier(.22,1,.36,1)}
+
+@media (prefers-reduced-motion:reduce){
+  .screen.enter > *,.sheet.on > *,#recent .row.new,.nav button.hop svg{animation:none !important}
+  .phone.sheeted .screen.on{transform:none;filter:brightness(.9)}
+  .dg > span{transition:none}
+}

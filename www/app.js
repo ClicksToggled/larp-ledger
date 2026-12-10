@@ -67,7 +67,28 @@ const money = n => (n < 0 ? '-LKR ' : 'LKR ') + fmt(n);
 const MAXAMT = 1e12;
 const r2 = n => Math.round(n * 100) / 100;
 const okAmt = a => isFinite(a) && a > 0 && a <= MAXAMT;
-const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 1600); };
+const TICON = {
+  ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  warn: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.5"/>',
+  bell: '<path d="M6 9a6 6 0 0 1 12 0c0 6.5 3 8 3 8H3s3-1.5 3-8"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+  bank: '<path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>'
+};
+const toastKind = m => /^(Enter|Pick|Could|Android|Nothing|Allow|Turn)/.test(m) ? 'warn' : /HNB|SMS/.test(m) ? 'bank' : /[Rr]eminder|[Nn]otification/.test(m) ? 'bell' : 'ok';
+function toast(m, sub, kind){
+  const t = $('toast'), k = kind || toastKind(m), dur = sub ? 2800 : 2200;
+  t.innerHTML = `<svg class="ti" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TICON[k]}</svg><span class="tt"><span>${esc(m)}</span>${sub ? '<small>' + esc(sub) + '</small>' : ''}</span><i class="tl"></i>`;
+  t.style.setProperty('--tdur', dur + 'ms');
+  t.classList.remove('on'); void t.offsetWidth; t.classList.add('on');
+  if (k === 'ok') buzz(8);
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), dur);
+}
+const buzz = ms => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch(e){} };
+(function toastSwipe(){
+  const t = $('toast'); let y0 = null;
+  t.addEventListener('pointerdown', e => { y0 = e.clientY; });
+  t.addEventListener('pointermove', e => { if (y0 != null && y0 - e.clientY > 14) { y0 = null; t.classList.remove('on'); } });
+  t.addEventListener('pointerup', () => { if (y0 != null) t.classList.remove('on'); y0 = null; });
+})();
 
 async function hashPin(pin, salt){
   const data = new TextEncoder().encode(salt + ':' + pin);
@@ -93,20 +114,44 @@ function greeting(){
   $('greet').textContent = h < 5 ? 'Good evening' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
 }
 
-const setInd = p => { $('ind').style.transform = 'translate3d(' + (p * 100) + '%,0,0)'; };
+let indP = 0;
+const setInd = p => { $('ind').style.transform = 'translate3d(' + (p * 100) + '%,0,0)'; indP = p; };
+// the pill stretches toward the new tab, then pulls its tail in
+function stretchInd(p){
+  const ind = $('ind'), from = indP;
+  if (Math.abs(p - from) < .5 || !ind.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) { setInd(p); return; }
+  const w = ind.offsetWidth, lo = Math.min(p, from), span = Math.abs(p - from);
+  ind.style.transition = 'none'; setInd(p);
+  const a = ind.animate([
+    {transform: `translate3d(${from * w}px,0,0)`, width: w + 'px', easing: 'cubic-bezier(.5,0,.3,1)'},
+    {transform: `translate3d(${(p > from ? from : lo) * w}px,0,0)`, width: (span + 1) * w + 'px', offset: .42, easing: 'cubic-bezier(.22,1,.36,1)'},
+    {transform: `translate3d(${p * w}px,0,0)`, width: w + 'px'}
+  ], {duration: 560});
+  a.onfinish = a.oncancel = () => { ind.style.transition = ''; };
+}
+const ORDER = {home:0, cards:1, detail:1.5, subs:2, subd:2.5};
 function showTab(id){
-  tab = id;
-  const ORDER = {home:0, cards:1, detail:1.5, subs:2};
-  ['home','cards','detail','subs'].forEach(s => { const el = $(s); el.classList.toggle('on', s === id); el.classList.toggle('left', ORDER[s] < ORDER[id]); });
+  const prev = tab; tab = id;
+  ['home','cards','detail','subs','subd'].forEach(s => { const el = $(s); el.classList.toggle('on', s === id); el.classList.toggle('left', ORDER[s] < ORDER[id]); });
+  if (prev !== id && !$('phone').classList.contains('swiping')) {
+    const el = $(id);
+    el.style.setProperty('--dir', ORDER[id] > ORDER[prev] ? 1 : -1);
+    if (id !== 'cards' && id !== 'detail' && id !== 'subd' && !(id === 'subs' && prev === 'subd')) { el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); clearTimeout(el.enterT); el.enterT = setTimeout(() => el.classList.remove('enter'), 900); }
+    const nb = $({home: 'n-home', cards: 'n-cards', subs: 'n-subs'}[id] || 'x');
+    if (nb) { nb.classList.remove('hop'); void nb.offsetWidth; nb.classList.add('hop'); }
+  }
+  if (id === 'home' && prev !== 'home') refillBar();
   $('n-home').classList.toggle('on', id === 'home');
   $('n-cards').classList.toggle('on', id === 'cards' || id === 'detail');
-  $('n-subs').classList.toggle('on', id === 'subs');
-  setInd(id === 'home' ? 0 : id === 'subs' ? 2 : 1);
+  $('n-subs').classList.toggle('on', id === 'subs' || id === 'subd');
+  const ip = id === 'home' ? 0 : id === 'subs' || id === 'subd' ? 2 : 1;
+  if ($('phone').classList.contains('swiping')) setInd(ip); else stretchInd(ip);
   if (id === 'subs') renderSubs();
-  $('phone').classList.toggle('nofade', id === 'detail');
+  const full = id === 'detail' || id === 'subd';
+  $('phone').classList.toggle('nofade', full);
   const nav = document.querySelector('.nav');
-  nav.style.opacity = id === 'detail' ? '0' : '1';
-  nav.style.pointerEvents = id === 'detail' ? 'none' : 'auto';
+  nav.style.opacity = full ? '0' : '1';
+  nav.style.pointerEvents = full ? 'none' : 'auto';
 }
 
 function cardFace(c){
@@ -291,7 +336,7 @@ function smsApply(list){
       if (!twin) {
         const e = {t: p.t, a: p.a, d: p.d, sid: id, src: p.src};
         if (p.k === 'out') { e.c = smsCardFor(p.acct); st.out++; st.outSum = r2(st.outSum + p.a); } else { st.inc++; st.incSum = r2(st.incSum + p.a); }
-        arr.push(e); st.added++; changed = true;
+        arr.push(e); st.added++; changed = true; st.last = {e, k: p.k};
         if (p.bal == null && p.d > (state.sms.balD || 0)) state.savings = r2(state.savings + (p.k === 'out' ? -p.a : p.a));
       }
     }
@@ -323,13 +368,40 @@ function smsSync(){
       const r = await P.pending(), list = (r && r.messages) || [];
       if (!list.length) return;
       if (state.sms.on) {
+        const show = tab === 'home' && !sheetOpen() && document.visibilityState === 'visible' && !!document.body.animate;
+        holdNew = show;
         const st = smsApply(list);
-        if (st.added) toast(st.added === 1 ? 'Added 1 HNB transaction' : 'Added ' + st.added + ' HNB transactions');
-        else if (st.bal != null) toast('Balance updated from HNB');
+        if (st.added === 1 && show) arrive(st.last);
+        else {
+          if (holdNew) { holdNew = false; releaseNew(); }
+          if (st.added) toast(st.added === 1 ? 'Added 1 HNB transaction' : 'Added ' + st.added + ' HNB transactions');
+          else if (st.bal != null) toast('Balance updated from HNB');
+        }
       }
       await P.ack({ids: list.map(m => m.id)});    // when Bank SMS is off, queued alerts are dropped
     } catch(e){}
   });
+}
+function releaseNew(){
+  holdNew = false;
+  document.querySelectorAll('#recent .row.wait').forEach(r => r.classList.remove('wait'));
+  renderBal();
+}
+// the alert drops in as a pill, then travels down into Recent activity and becomes the new row
+function arrive(last){
+  const {e, k} = last, el = document.createElement('div');
+  el.className = 'arrive';
+  el.innerHTML = `<span class="hb">HNB</span><span class="at"><b>${esc(e.t)}</b><small>${k === 'in' ? 'Money in' : e.c ? 'Card •••• ' + esc(e.c) : 'From your account'}</small></span><span class="aa">${k === 'in' ? '+' : '−'}${esc(fmt(e.a))}</span>`;
+  $('phone').appendChild(el); buzz(12);
+  el.animate([{opacity: 0, transform: 'translateY(-70px) scale(.7)'}, {opacity: 1, transform: 'none'}], {duration: 600, easing: 'cubic-bezier(.34,1.3,.64,1)', fill: 'both'});
+  setTimeout(() => {
+    const row = document.querySelector('#recent .row.wait'), pr = $('phone').getBoundingClientRect(), er = el.getBoundingClientRect();
+    let dy = 160;
+    if (row) { const r = row.parentElement.getBoundingClientRect(); dy = Math.max(40, Math.min(pr.height - 200, r.top - er.top)); }
+    const a = el.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: `translateY(${dy}px) scale(.88)`}], {duration: 520, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards'});
+    setTimeout(releaseNew, 260);
+    a.onfinish = () => el.remove();
+  }, 1700);
 }
 async function smsPermission(P){ try { const r = await P.checkPermissions(); return r && r.sms; } catch(e){ return 'denied'; } }
 async function renderSms(){
@@ -438,7 +510,7 @@ function renderSubs(){
   const t0 = day0(Date.now());
   $('folders').innerHTML = subs.map(({s, i, next}) => {
     const n = Math.round((next - t0) / DAY), [c, d] = subColor(s), soon = n <= Math.max(1, s.rem);
-    return `<div class="folder${soon ? ' soon' : ''}" style="--fc:${c};--fd:${d}" onclick="openSub(${i})">
+    return `<div class="folder${soon ? ' soon' : ''}" data-i="${i}" style="--fc:${c};--fd:${d}" onclick="openSubDetail(${i})">
       <div class="f-n">${esc(s.n)}</div>
       <div class="f-a">${esc(money(s.a))} <small>/ ${CYC[s.cyc]}</small></div>
       <div class="f-r"><span>${esc(shortDate(next))}</span><span class="f-d">${esc(inDays(n))}</span></div>
@@ -453,11 +525,67 @@ function renderSubs(){
 // Home: what renews in the next 7 days
 function renderUpnext(){
   const t0 = day0(Date.now());
-  const soon = (state.subs || []).map(s => ({s, next: subNext(s)})).filter(x => x.next - t0 <= 7 * DAY).sort((a, b) => a.next - b.next);
-  $('upnext').innerHTML = soon.length ? '<div class="tx">' + soon.map(({s, next}) => {
+  const soon = (state.subs || []).map((s, i) => ({s, i, next: subNext(s)})).filter(x => x.next - t0 <= 7 * DAY).sort((a, b) => a.next - b.next);
+  $('upnext').innerHTML = soon.length ? '<div class="tx">' + soon.map(({s, i, next}) => {
     const [c] = subColor(s);
-    return `<div class="row" onclick="showTab('subs')"><span style="display:flex;align-items:center;min-width:0"><i class="dot" style="background:${c}"></i><span style="min-width:0"><b class="t1">${esc(s.n)}</b><small>Renews ${esc(inDays(Math.round((next - t0) / DAY)))} · ${esc(shortDate(next))}</small></span></span><span>${esc(money(s.a))}</span></div>`;
+    return `<div class="row" onclick="openSubDetail(${i})"><span style="display:flex;align-items:center;min-width:0"><i class="dot" style="background:${c}"></i><span style="min-width:0"><b class="t1">${esc(s.n)}</b><small>Renews ${esc(inDays(Math.round((next - t0) / DAY)))} · ${esc(shortDate(next))}</small></span></span><span>${esc(money(s.a))}</span></div>`;
   }).join('') + '</div>' : '';
+}
+/* ---- 07 subscription page: the tapped folder grows into the page's header ---- */
+let sdIdx = -1;
+function subPast(sub){
+  const t0 = day0(Date.now()), out = [];
+  if (!sub.s) return out;
+  for (let k = 0; k < 6000; k++) { const t = subAt(sub, k); if (t >= t0) break; out.push(t); }
+  return out;
+}
+const REM = r => r < 0 ? 'Off' : r === 0 ? 'On the day' : r === 1 ? 'Day before' : r + ' days before';
+function renderSubDetail(){
+  const s = state.subs[sdIdx]; if (!s) return;
+  const [c, d] = subColor(s), t0 = day0(Date.now()), next = subNext(s), past = subPast(s);
+  const y0 = new Date(new Date().getFullYear(), 0, 1).getTime(), year = r2(past.filter(t => t >= y0).length * s.a);
+  $('subd').style.setProperty('--fc', c); $('subd').style.setProperty('--fd', d);
+  $('sd-k').textContent = {m: 'Monthly', y: 'Yearly', w: 'Weekly'}[s.cyc];
+  $('sd-n').textContent = s.n;
+  $('sd-v').textContent = money(s.a) + ' / ' + {m: 'month', y: 'year', w: 'week'}[s.cyc];
+  $('sd-grid').innerHTML = `<div>Next charge<b>${esc(shortDate(next))}</b>${esc(inDays(Math.round((next - t0) / DAY)))}</div><div>This year<b>${esc(money(year))}</b>${past.filter(t => t >= y0).length} charges</div><div>Reminder<b>${esc(REM(s.rem))}</b>at 9:00</div><div>Paid with<b>${s.c ? '•••• ' + esc(s.c) : 'No card'}</b>${esc(money(subMonthly(s)))} a month</div>`;
+  $('sd-past').innerHTML = past.slice(-6).reverse().map(t => `<div class="row"><span>${esc(new Date(t).toLocaleDateString(undefined, {month: 'short', day: 'numeric', year: 'numeric'}))}</span><span class="neg">−${money(s.a)}</span></div>`).join('') || '<div class="row"><span class="label">No charges yet. The first is on ' + esc(shortDate(next)) + '.</span></div>';
+}
+function fly(fromEl, toEl, colors, back, done){
+  const ph = $('phone').getBoundingClientRect(), a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
+  if (!a.width || !b.width || !document.body.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) { done(); return; }
+  const f = document.createElement('div'); f.className = 'fly';
+  f.style.setProperty('--fc', colors[0]); f.style.setProperty('--fd', colors[1]);
+  Object.assign(f.style, {left: (a.left - ph.left) + 'px', top: (a.top - ph.top) + 'px', width: a.width + 'px', height: a.height + 'px'});
+  $('phone').appendChild(f);
+  const sx = b.width / a.width, sy = b.height / a.height, dx = b.left - a.left, dy = b.top - a.top;
+  const r0 = back ? '24px' : '6px 18px 18px 18px', r1 = back ? '6px 18px 18px 18px' : '24px';
+  f.animate([{transform: 'none', borderRadius: r0, opacity: 1}, {transform: `translate(${dx}px,${dy}px)`, width: b.width + 'px', height: b.height + 'px', borderRadius: r1, opacity: 1}],
+    {duration: 480, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards'}).onfinish = () => {
+    done();
+    f.animate([{opacity: 1}, {opacity: 0}], {duration: 160, fill: 'forwards'}).onfinish = () => f.remove();
+  };
+}
+function openSubDetail(i){
+  const s = state.subs[i]; if (!s) return;
+  sdIdx = i; renderSubDetail(); $('subd').scrollTop = 0;
+  const tile = document.querySelector(`#folders .folder[data-i="${i}"]`);
+  if (tab !== 'subs' || !tile) { showTab('subd'); return; }
+  $('subs').classList.add('dim'); $('subd').classList.add('hold');
+  showTab('subd');
+  requestAnimationFrame(() => fly(tile, $('sd-head'), subColor(s), false, () => { $('subd').classList.remove('hold'); $('subs').classList.remove('dim'); }));
+}
+function closeSubDetail(){
+  const s = state.subs[sdIdx];
+  renderSubs();
+  const tile = document.querySelector(`#folders .folder[data-i="${sdIdx}"]`), head = $('sd-head');
+  if (!s || !tile) { showTab('subs'); return; }
+  const colors = subColor(s);
+  tile.style.visibility = 'hidden';
+  fly(head, tile, colors, true, () => { tile.style.visibility = ''; });
+  head.style.visibility = 'hidden';
+  showTab('subs');
+  setTimeout(() => { head.style.visibility = ''; }, 600);
 }
 let subEdit = -1, subDelArmed = false;
 const isoDay = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -489,7 +617,7 @@ async function saveSub(){
   if (!f.s) { toast('Pick a start date'); return; }
   if (subEdit >= 0 && state.subs[subEdit]) Object.assign(state.subs[subEdit], f);
   else state.subs.push(Object.assign({id: Math.random().toString(36).slice(2, 10)}, f));
-  save(); closeSheet(); renderSubs(); renderUpnext();
+  save(); closeSheet(); renderSubs(); renderUpnext(); if (tab === 'subd') renderSubDetail();
   toast(subEdit >= 0 ? 'Subscription updated' : 'Subscription added');
   if (f.rem >= 0) await remindersAsk();
   syncReminders();
@@ -499,6 +627,7 @@ function deleteSub(){
   if (!subDelArmed) { subDelArmed = true; $('sb-del').textContent = 'Tap again to delete'; $('sb-del').classList.add('armed'); return; }
   state.subs.splice(subEdit, 1); subEdit = -1;
   save(); closeSheet(); renderSubs(); renderUpnext(); syncReminders(); toast('Subscription deleted');
+  if (tab === 'subd') { sdIdx = -1; showTab('subs'); }
 }
 /* Native reminders: the next few renewals of every subscription, at 9:00 on the chosen day. Scheduled ahead,
    so reminders keep coming even if the app isn't opened for a while. */
@@ -571,9 +700,15 @@ const ARROW = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" strok
 function fillCardSelect(sel){
   sel.innerHTML = '<option value="">No card</option>' + state.cards.map(c => `<option value="${esc(c.last)}">${esc(c.bank)} •••• ${esc(c.last)}</option>`).join('');
 }
+let seenRows = null;
+const rowKey = e => e.k + (e.sid || (e.d + '|' + e.a + '|' + e.t));
 function renderRecent(){
   const all = state.expenses.map((e, i) => ({...e, k:'out', i})).concat((state.incomes || []).map((e, i) => ({...e, k:'in', i}))).sort((a, b) => (b.d || 0) - (a.d || 0));
-  $('recent').innerHTML = all.map(e => `<div class="row lp" data-k="${e.k}" data-i="${e.i}"><span style="display:flex;align-items:center;min-width:0"><span class="ico">${e.k === 'in' ? ARROW : RECEIPT}</span><span style="min-width:0"><b class="t1" style="font-weight:400">${esc(e.t)}</b><small>${e.k === 'in' ? esc(dateLabel(e)) : subLabel(e)}</small></span></span><span class="neg">${e.k === 'in' ? '+' : '−'}${money(e.a)}</span></div>`).join('') || '<div class="row"><span class="label">No activity yet</span></div>';
+  const prev = seenRows; seenRows = new Set(all.map(rowKey));
+  $('recent').innerHTML = all.map(e => {
+    const fresh = prev && !prev.has(rowKey(e));
+    return `<div class="row lp${fresh ? ' new' + (holdNew ? ' wait' : '') : ''}" data-k="${e.k}" data-i="${e.i}"><span style="display:flex;align-items:center;min-width:0"><span class="ico">${e.k === 'in' ? ARROW : RECEIPT}</span><span style="min-width:0"><b class="t1" style="font-weight:400">${esc(e.t)}</b><small>${fresh && e.sid ? '<span class="sms-tag">From HNB SMS</span>' : ''}${e.k === 'in' ? esc(dateLabel(e)) : subLabel(e)}</small></span></span><span class="neg">${e.k === 'in' ? '+' : '−'}${money(e.a)}</span></div>`;
+  }).join('') || '<div class="row"><span class="label">No activity yet</span></div>';
 }
 /* ---- edit / delete an activity (long-press) ---- */
 let editing = null, delArmed = false, delTimer = null;
@@ -658,15 +793,71 @@ function saveBalance(){
   state.savings = v; $('b-val').value = '';
   save(); refreshAll(); closeSheet(); toast('Balance updated');
 }
-function refreshAll(){
-  $('bal').innerHTML = (state.savings < 0 ? '-' : '') + '<span class="cur">LKR</span> ' + fmt(state.savings).replace(/\.(\d\d)$/, '<span class="dec">.$1</span>');
+/* ---- 01 balance: digits roll to the new value, the difference floats off the card ---- */
+let shownBal = null, holdNew = false;
+const balHTML = v => (v < 0 ? '-' : '') + '<span class="cur">LKR</span> ' + fmt(v).replace(/\.(\d\d)$/, '<span class="dec">.$1</span>');
+const strip = (from, to) => `<span class="dg"><span style="transform:translateY(${-from * 1.2}em)" data-to="${to}">${'0123456789'.split('').map(n => '<i>' + n + '</i>').join('')}</span></span>`;
+function renderBal(){
+  if (holdNew) return;
+  const v = state.savings, old = shownBal; shownBal = v;
+  const b = $('bal');
+  if (old == null || old === v || tab !== 'home' || (old < 0) !== (v < 0) || matchMedia('(prefers-reduced-motion: reduce)').matches) { b.innerHTML = balHTML(v); fitBal(); if (old != null && old !== v) floatDiff(v - old); return; }
+  const d0 = sheetOpen() ? 240 : 0;
+  let a = fmt(old), z = fmt(v);
+  while (a.length < z.length) a = ' ' + a;
+  while (z.length < a.length) z = ' ' + z;
+  let k = 0;
+  const parts = z.split('').map((c, i) => {
+    if (!/\d/.test(c)) return c === ' ' ? '' : c;
+    const f = /\d/.test(a[i]) ? +a[i] : 0;
+    return f === +c && a.slice(0, i) === z.slice(0, i) ? c : strip(f, +c).replace('style="', `style="transition-delay:${d0 + (k++) * 45}ms;`);
+  });
+  const dot = z.lastIndexOf('.');
+  b.innerHTML = (v < 0 ? '-' : '') + '<span class="cur">LKR</span> ' + parts.slice(0, dot).join('') + '<span class="dec">' + parts.slice(dot).join('') + '</span>';
   fitBal();
+  requestAnimationFrame(() => requestAnimationFrame(() => b.querySelectorAll('.dg > span').forEach(sp => { sp.style.transform = `translateY(${-sp.dataset.to * 1.2}em)`; })));
+  clearTimeout(renderBal.t); renderBal.t = setTimeout(() => { if (shownBal === v) { b.innerHTML = balHTML(v); fitBal(); } }, 1500 + d0);
+  setTimeout(() => floatDiff(v - old), d0);
+}
+function floatDiff(d){
+  if (!d || tab !== 'home' || !document.body.animate) return;
+  const c = document.createElement('div'); c.className = 'bal-chip';
+  c.textContent = (d < 0 ? '−' : '+') + fmt(d);
+  c.style.top = ($('bal').offsetTop + 4) + 'px';
+  $('hero').appendChild(c);
+  c.animate([{opacity: 0, transform: 'translateY(10px)'}, {opacity: 1, transform: 'none', offset: .2}, {opacity: 1, transform: 'translateY(-4px)', offset: .55}, {opacity: 0, transform: 'translateY(-30px)'}], {duration: 1700, easing: 'cubic-bezier(.22,1,.36,1)'}).onfinish = () => c.remove();
+}
+/* ---- 06 pace: last month's spending by this same day, as a marker on the bar ---- */
+const monthSpent = (y, m, upto) => state.expenses.filter(e => { const d = new Date(e.d || 0); return d.getFullYear() === y && d.getMonth() === m && (upto == null || (e.d || 0) <= upto); }).reduce((s, e) => s + e.a, 0);
+function renderPace(spent, base){
+  const now = new Date(), pm = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const dim = new Date(pm.getFullYear(), pm.getMonth() + 1, 0).getDate();
+  const same = new Date(pm.getFullYear(), pm.getMonth(), Math.min(now.getDate(), dim), now.getHours(), now.getMinutes()).getTime();
+  const had = state.expenses.some(e => { const d = new Date(e.d || 0); return d.getFullYear() === pm.getFullYear() && d.getMonth() === pm.getMonth(); });
+  const mk = $('pace-mk'), ov = $('pace-ov'), line = $('pace');
+  if (!had || base <= 0) { mk.classList.remove('on'); ov.classList.remove('on'); line.textContent = ''; line.classList.remove('on'); return; }
+  const last = r2(monthSpent(pm.getFullYear(), pm.getMonth(), same)), fill = Math.min(1, spent / base), at = Math.min(1, last / base);
+  mk.style.left = (at * 100) + '%'; mk.classList.add('on');
+  if (fill > at) { ov.style.left = (at * 100) + '%'; ov.style.width = ((fill - at) * 100) + '%'; ov.classList.add('on'); } else ov.classList.remove('on');
+  const diff = r2(spent - last), when = new Date(same).toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
+  line.textContent = Math.abs(diff) < 1 ? 'Same as by ' + when : money(Math.abs(diff)) + (diff > 0 ? ' more' : ' less') + ' than by ' + when;
+  line.classList.add('on');
+}
+function refillBar(){
+  const f = $('barfill'), to = f.style.transform;
+  f.style.transition = 'none'; f.style.transform = 'scaleX(0)'; void f.offsetWidth;
+  f.style.transition = ''; f.style.transform = to;
+  ['pace-mk', 'pace-ov', 'pace'].forEach(id => { const el = $(id); if (el.classList.contains('on')) { el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); } });
+}
+function refreshAll(){
+  renderBal();
   const now = new Date();
-  const spent = state.expenses.filter(e => { const d = new Date(e.d || 0); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); }).reduce((s, e) => s + e.a, 0);
+  const spent = monthSpent(now.getFullYear(), now.getMonth());
   $('spent').textContent = money(spent);
   $('spent-l').textContent = 'Spent in ' + now.toLocaleDateString(undefined, {month: 'long'});
   const base = state.savings + spent;
   $('barfill').style.transform = 'scaleX(' + (base > 0 ? Math.min(1, spent / base) : 0) + ')';
+  renderPace(spent, base);
   renderRecent(); renderExp(); renderUpnext();
 }
 function addCard(){
@@ -817,7 +1008,7 @@ hero.addEventListener('pointercancel', heroRelease);
       sh.style.transform = `translate3d(${dx}px,0,0)`;
       sh.style.opacity = String(1 - f * .45);
       sbg.style.opacity = String(1 - f);
-    } else sh.style.transform = `translate3d(0,${Math.max(0, dy)}px,0)`;
+    } else { sh.style.transform = `translate3d(0,${Math.max(0, dy)}px,0)`; $('phone').style.setProperty('--sd', Math.min(1, Math.max(0, dy) / sh.offsetHeight).toFixed(3)); }
   }
   function move(x, y){
     if (!sh) return;
@@ -829,6 +1020,7 @@ hero.addEventListener('pointercancel', heroRelease);
       else if (handle && dy > 0) axis = 'y';
       else { sh = null; return; }               // vertical: let the sheet scroll
       sh.style.transition = 'none'; sbg.style.transition = 'none';
+      if (axis === 'y') $('phone').classList.add('sheet-drag');
     }
     if (!raf) raf = requestAnimationFrame(paint);
   }
@@ -838,6 +1030,7 @@ hero.addEventListener('pointercancel', heroRelease);
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
     if (!axis) return;
     eat = true; setTimeout(() => { eat = false; }, 120);
+    $('phone').classList.remove('sheet-drag'); $('phone').style.removeProperty('--sd');
     const s0 = samples[0], s1 = samples[samples.length - 1], v = (s1.x - s0.x) / Math.max(1, s1.t - s0.t);
     if (axis === 'x' && (Math.abs(dx) > W() * .28 || (Math.abs(v) > .45 && Math.sign(v) === Math.sign(dx)))) {
       el.style.transition = `transform .26s ${EASE}, opacity .26s ease`;
@@ -866,9 +1059,24 @@ hero.addEventListener('pointercancel', heroRelease);
   document.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') end(); });
 })();
 
+(function ripples(){
+  const SEL = 'button, .row.lp, #upnext .row, .sec span';
+  document.addEventListener('pointerdown', e => {
+    const el = e.target.closest && e.target.closest(SEL);
+    if (!el || el.closest('.nav, .pad, #welcome') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const r = el.getBoundingClientRect(), size = Math.max(r.width, r.height) * 2.2;
+    const cs = getComputedStyle(el);
+    if (cs.position === 'static') el.classList.add('rip-pos');
+    if (cs.overflow === 'visible') el.classList.add('rip-clip');
+    const d = document.createElement('span'); d.className = 'rip';
+    Object.assign(d.style, {width: size + 'px', height: size + 'px', left: (e.clientX - r.left - size / 2) + 'px', top: (e.clientY - r.top - size / 2) + 'px'});
+    el.appendChild(d); setTimeout(() => d.remove(), 600);
+  }, {passive: true});
+})();
 function goBack(){
   if (sheetOpen()) { closeSheet(); return true; }
   if (tab === 'detail') { showTab('cards'); return true; }
+  if (tab === 'subd') { closeSubDetail(); return true; }
   if (tab === 'cards' || tab === 'subs') { showTab('home'); return true; }
   return false;
 }
