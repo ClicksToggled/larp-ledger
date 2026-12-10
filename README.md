@@ -128,7 +128,7 @@ Everything since 1.4, which was the last full release:
   - Every save is validated.
   - The previous save is kept as a backup.
   - Every save is mirrored to Android native storage, which Android Auto Backup covers.
-- **An app icon for every theme.** The icon is **Card critter**, the app's mascot: a bank card tilted as if half pulled from a wallet, with ears, a chip, two eyes and a little blush. Each theme has its own colours of it: the background from the theme's light tone and gold, the card from its paper, the eyes from its ink. The icon follows whichever theme you pick.
+- **An app icon for every theme.** The icon is **Card critter**, the app's mascot: a bank card tilted as if half pulled from a wallet, with two pointed ears, a chip, a stripe and two eyes. Each theme has its own colours of it: a gradient through the theme's colours, the card in its paper colour and the eyes in its ink. The icon follows whichever theme you pick.
 
   <img src="docs/assets/theme-icons.png" alt="Card critter in the nine theme colours, in theme order: Original, Coral Velvet, Mint Breeze, Forest Glow, Aurora Blend, Ivory Taupe, Sunset Drift, Burgundy Velvet, Burgundy Shades" width="720" />
 
