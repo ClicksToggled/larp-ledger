@@ -92,6 +92,7 @@ Everything since 1.4, which was the last full release:
 | **1.5** | **Bank SMS (HNB).** Transaction alerts become expenses and income, and the balance follows the one HNB reports. |
 | **1.6** | **Subscriptions tab** with renewal reminders, **Update automatically** for bank SMS, and **Options → Clear everything**. |
 | **1.7** | **Motion throughout:** the balance rolls to new values, new rows glow in, HNB alerts arrive as a pill that becomes the row, sheets lift with depth, buttons ripple, and messages appear as a status pill. **Spending pace** on the balance card, compared with the same day last month. **A page for each subscription.** **Tab switching** on a spring that copes with fast taps. **A two-step welcome**: your name, then your starting balance, both gliding into place on Home. |
+| **1.8 (beta)** | **Card critter**, a new app icon and mascot, in every theme's colours. |
 
 ## ✦ Features
 
@@ -127,11 +128,11 @@ Everything since 1.4, which was the last full release:
   - Every save is validated.
   - The previous save is kept as a backup.
   - Every save is mirrored to Android native storage, which Android Auto Backup covers.
-- **An app icon for every theme.** Each theme has its own icon: an ASCII-art *L²* in corner brackets, in that theme's colours. The icon follows whichever theme you pick.
+- **An app icon for every theme.** The icon is **Card critter**, the app's mascot: a bank card tilted as if half pulled from a wallet, with ears, a chip, two eyes and a little blush. Each theme has its own colours of it: the background from the theme's light tone and gold, the card from its paper, the eyes from its ink. The icon follows whichever theme you pick.
 
-  <img src="docs/assets/theme-icons.png" alt="The nine launcher icons, in theme order: Original, Coral Velvet, Mint Breeze, Forest Glow, Aurora Blend, Ivory Taupe, Sunset Drift, Burgundy Velvet, Burgundy Shades" width="720" />
+  <img src="docs/assets/theme-icons.png" alt="Card critter in the nine theme colours, in theme order: Original, Coral Velvet, Mint Breeze, Forest Glow, Aurora Blend, Ivory Taupe, Sunset Drift, Burgundy Velvet, Burgundy Shades" width="720" />
 
-  Every icon is an adaptive icon, sized so the brackets stay whole under circle, squircle and rounded-square masks. Each also has legacy square and round PNGs for every density.
+  Every icon is an adaptive icon, with the critter (ears included) inside the 66 dp safe zone, so nothing is cut off under circle, squircle or rounded-square masks. Each also has legacy square and round PNGs for every density.
 - **Smooth on Android WebView.** Off-screen tabs get `visibility:hidden`, ambient animations pause while a sheet is open, while Home is hidden, or mid-swipe. Gesture updates are batched into one `requestAnimationFrame` per frame and use only `transform`, and `prefers-reduced-motion` turns the loops off.
 
 ---
